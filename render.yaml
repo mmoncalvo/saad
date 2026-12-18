@@ -1,0 +1,25 @@
+# Blueprint de Render: servicio web + PostgreSQL. Los secretos se cargan en el panel (sync: false).
+services:
+  - type: web
+    name: saad
+    runtime: node
+    plan: free
+    # tsx y vite son devDependencies: se instalan aunque NODE_ENV sea production.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_URL
+        value: https://saad.onrender.com
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: saad-db
+          property: connectionString
+
+databases:
+  - name: saad-db
+    plan: free
