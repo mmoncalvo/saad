@@ -3,17 +3,19 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { entityConfig, entityKinds, type EntityKind } from '../../shared/entities.js';
-import { contactSchema, entitySchemas, moveSchema, newUserSchema, settingsSchema } from '../../shared/schemas.js';
-import type { Overview } from '../../shared/types.js';
+import { contactSchema, entitySchemas, moveSchema, newUserSchema, settingsSchema, userUpdateSchema } from '../../shared/schemas.js';
+import type { Overview, UserUpdateResult } from '../../shared/types.js';
 import { sequelize } from '../db.js';
 import { asyncHandler, HttpError } from '../middleware/errorHandler.js';
-import { currentUser, requireAuth } from '../middleware/requireAuth.js';
+import { rateLimit } from '../middleware/rateLimit.js';
+import { config } from '../config.js';
+import { currentUser, requireAuth, signToken } from '../middleware/requireAuth.js';
 import { SiteSettings, User } from '../models/index.js';
-import { entityModel, entityOrder, getSettings, listEntity } from '../services/content.js';
+import { entityModel, entityOrder, getSettings, listEntity, uniqueProjectSlug } from '../services/content.js';
 import { emitContentChanged } from '../services/realtime.js';
 import { ok } from '../services/response.js';
 import { DEFAULT_PASSWORD } from '../services/seed.js';
-import { userData } from './auth.js';
+import { loginMessage, userData } from './auth.js';
 
 export const adminRoutes = Router();
 adminRoutes.use(requireAuth);
@@ -27,7 +29,7 @@ const kindParam = (value: string): EntityKind => {
 // ---------- Resumen ----------
 
 adminRoutes.get('/overview', asyncHandler(async (req, res) => {
-  const kinds = ['events', 'history', 'projects', 'authorities'] as const;
+  const kinds = ['events', 'periods', 'history', 'authorities', 'projects'] as const;
   const sections = await Promise.all(
     kinds.map(async (kind) => {
       const Entity = entityModel(kind);
@@ -65,6 +67,7 @@ adminRoutes.get('/entities/:kind', asyncHandler(async (req, res) => {
 adminRoutes.post('/entities/:kind', asyncHandler(async (req, res) => {
   const kind = kindParam(req.params.kind);
   const values: Record<string, unknown> = entitySchemas[kind].parse(req.body);
+  if (kind === 'projects') values.slug = await uniqueProjectSlug(String(values.slug || values.title));
   const Entity = entityModel(kind);
   // Lo nuevo de un listado ordenado va al final.
   if (entityConfig[kind].sortable) values.sortOrder = ((await Entity.max<number, InstanceType<typeof Entity>>('sortOrder')) ?? 0) + 1;
@@ -75,7 +78,8 @@ adminRoutes.post('/entities/:kind', asyncHandler(async (req, res) => {
 
 adminRoutes.put('/entities/:kind/:id', asyncHandler(async (req, res) => {
   const kind = kindParam(req.params.kind);
-  const values = entitySchemas[kind].parse(req.body);
+  const values: Record<string, unknown> = entitySchemas[kind].parse(req.body);
+  if (kind === 'projects') values.slug = await uniqueProjectSlug(String(values.slug || values.title), req.params.id);
   const [count] = await entityModel(kind).update(values, { where: { id: req.params.id } });
   if (count === 0) throw new HttpError(404, 'El elemento ya no existe.');
   emitContentChanged();
@@ -121,6 +125,34 @@ adminRoutes.post('/users', asyncHandler(async (req, res) => {
   if (await User.findOne({ where: { username } })) throw new HttpError(409, 'Ese usuario ya existe.', { username: 'Ya existe' });
   const user = await User.create({ username, passwordHash: await bcrypt.hash(password, 12) });
   ok(res, userData(user), 201);
+}));
+
+// Al cambiar la contraseña se cierran todas las sesiones de ese usuario. Para la propia se pide la actual
+// (una sesión robada no puede dejar afuera a su dueño) y la sesión de quien edita sigue con un token nuevo.
+const passwordLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: config.passwordRateLimit, message: loginMessage, failuresOnly: true });
+
+adminRoutes.put('/users/:id', passwordLimit, asyncHandler(async (req, res) => {
+  const { username, currentPassword, password } = userUpdateSchema.parse(req.body);
+  const user = await User.unscoped().findByPk(req.params.id);
+  if (!user) throw new HttpError(404, 'El usuario ya no existe.');
+  const isSelf = user.id === currentUser(req).id;
+
+  if (password && isSelf && !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    throw new HttpError(400, 'Revisá los campos marcados.', { currentPassword: currentPassword ? 'Incorrecta' : 'Obligatoria para cambiar tu contraseña' });
+  }
+  if (username !== user.username && (await User.findOne({ where: { username } }))) {
+    throw new HttpError(409, 'Ese usuario ya existe.', { username: 'Ya existe' });
+  }
+
+  await user.update({
+    username,
+    ...(password && { passwordHash: await bcrypt.hash(password, 12), tokenVersion: user.tokenVersion + 1 }),
+  });
+  ok(res, {
+    user: userData(user),
+    passwordChanged: !!password,
+    ...(isSelf && { token: signToken(user) }),
+  } satisfies UserUpdateResult);
 }));
 
 adminRoutes.delete('/users/:id', asyncHandler(async (req, res) => {

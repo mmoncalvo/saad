@@ -1,6 +1,6 @@
 import { useState, useTransition } from "react";
 import { api } from "@/api";
-import { ArrowDown, ArrowUp, CalendarDays, History, Link2, MoreHorizontal, Pencil, Plus, Telescope, Trash2, UsersRound } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, Globe, History, Link2, ListOrdered, MoreHorizontal, Pencil, Plus, Telescope, Trash2, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,12 +15,22 @@ import {
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { entityConfig, type EntityKind } from "@shared/entities";
+import { entitySchemas } from "@shared/schemas";
+import { cn } from "@/lib/utils";
 import { ConfirmDelete } from "./confirm-delete";
 import { EntityForm, type FormPayload, type FormValues } from "./entity-form";
 
 export type Item = FormValues & { id: string };
 
-const icons = { events: CalendarDays, history: History, projects: Telescope, authorities: UsersRound, socials: Link2 };
+const icons = {
+  events: CalendarDays,
+  periods: ListOrdered,
+  history: History,
+  authorities: UsersRound,
+  projects: Telescope,
+  links: Link2,
+  socials: Globe,
+};
 
 const monthFormat = new Intl.DateTimeFormat("es", { month: "short", timeZone: "UTC" });
 const longDateFormat = new Intl.DateTimeFormat("es", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -34,12 +44,18 @@ function subtitle(kind: EntityKind, item: Item) {
       const date = item.date ? longDateFormat.format(new Date(`${item.date}T00:00:00Z`)) : "Fecha a confirmar";
       return [date, text(item.time), text(item.location)].filter(Boolean).join(" · ");
     }
+    case "periods":
+      return text(item.summary);
+    case "history":
+      return [text(item.date), text(item.title) && text(item.description)].filter(Boolean).join(" · ");
     case "authorities":
-      return text(item.name);
+      return [text(item.group), text(item.role)].filter(Boolean).join(" · ");
+    case "projects":
+      return text(item.summary);
+    case "links":
+      return [text(item.group), text(item.url)].join(" · ");
     case "socials":
       return text(item.url);
-    default:
-      return text(item.description);
   }
 }
 
@@ -61,10 +77,10 @@ function Leading({ kind, item }: { kind: EntityKind; item: Item }) {
       </span>
     );
   }
-  if (kind === "history") {
+  if (kind === "history" || kind === "periods") {
     return (
       <span className="flex h-11 w-24 shrink-0 items-center justify-center rounded-lg border bg-background px-2 text-center text-xs leading-tight font-semibold tabular-nums">
-        {text(item.period)}
+        {text(kind === "history" ? item.year : item.period)}
       </span>
     );
   }
@@ -109,8 +125,9 @@ export function EntityList({
   };
   const [busy, startTransition] = useTransition();
   const Icon = icons[kind];
+  const hasLongText = config.fields.some((f) => f.type === "markdown");
   const pendingCount = items.filter((i) => i.pending === true).length;
-  const label = (item: Item) => text(item[config.titleField]) || "Sin título";
+  const label = (item: Item) => text(item[config.titleField]) || text(item.description) || "Sin título";
   const newLabel = `${config.feminine ? "Nueva" : "Nuevo"} ${config.singular}`;
 
   // Ejecuta una operación con aviso; después de un cambio se vuelve a pedir el listado.
@@ -214,7 +231,6 @@ export function EntityList({
                   >
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="max-w-full truncate font-medium">{label(item)}</span>
-                      {kind === "projects" && item.status && <Badge variant="secondary">{text(item.status)}</Badge>}
                       {item.pending === true && (
                         <Badge variant="outline" className="border-amber-500/50 text-amber-800 dark:text-amber-300">
                           Pendiente
@@ -247,7 +263,7 @@ export function EntityList({
       </Card>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent className="w-full gap-0 sm:max-w-lg">
+        <SheetContent className={cn("w-full gap-0", hasLongText ? "data-[side=right]:sm:max-w-2xl" : "data-[side=right]:sm:max-w-lg")}>
           <>
               <SheetHeader className="border-b">
                 <SheetTitle>{editing.mode === "new" ? newLabel : `Editar ${config.singular}`}</SheetTitle>
@@ -261,6 +277,7 @@ export function EntityList({
                 key={sheetOpen ? (editing.mode === "new" ? "new" : `${editing.item.id}`) : "closed"}
                 idPrefix={`${kind}-${editing.mode === "new" ? "new" : editing.item.id}`}
                 fields={config.fields}
+                schema={entitySchemas[kind]}
                 values={editing.mode === "edit" ? editing.item : undefined}
                 action={save(editing.mode === "edit" ? editing.item.id : null)}
                 submitLabel={editing.mode === "new" ? "Agregar" : "Guardar cambios"}

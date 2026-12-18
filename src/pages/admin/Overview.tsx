@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarDays, History, KeyRound, Mail, Settings2, Telescope, TriangleAlert, UsersRound } from "lucide-react";
+import { ArrowRight, CalendarDays, History, KeyRound, ListOrdered, Mail, Settings2, Telescope, TriangleAlert, UsersRound } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
@@ -14,9 +14,10 @@ import { AdminPageSkeleton } from "@/components/admin/admin-page-skeleton";
 
 const sections = {
   events: { href: "/admin/eventos", icon: CalendarDays },
+  periods: { href: "/admin/etapas", icon: ListOrdered },
   history: { href: "/admin/historia", icon: History },
-  projects: { href: "/admin/proyectos", icon: Telescope },
   authorities: { href: "/admin/autoridades", icon: UsersRound },
+  projects: { href: "/admin/proyectos", icon: Telescope },
 } as const;
 
 export default function Overview() {
@@ -47,7 +48,7 @@ export default function Overview() {
             Cambiala antes de publicar el sitio.
           </AlertDescription>
           <AlertAction>
-            <Link to="/admin/cuenta" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Link to="/admin/usuarios?editar=yo" className={buttonVariants({ variant: "outline", size: "sm" })}>
               <KeyRound /> Cambiar
             </Link>
           </AlertAction>

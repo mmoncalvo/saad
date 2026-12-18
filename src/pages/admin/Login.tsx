@@ -1,6 +1,7 @@
 import { useState, useTransition } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { loginSchema } from '@shared/schemas';
 import type { Session } from '@shared/types';
 import { api } from '@/api';
 import { useAuth } from '@/context/AuthContext';
@@ -23,20 +24,54 @@ export default function Login() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [error, setError] = useState<string | null>(null);
+  // Validación en vivo: cada campo muestra su error una vez tocado, o al intentar ingresar.
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [touched, setTouched] = useState<Set<string>>(() => new Set());
+  const [submitted, setSubmitted] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [pending, startTransition] = useTransition();
 
   // Con sesión, directo al panel.
   if (user) return <Navigate to={safeNext(params.get('next'))} replace />;
 
+  function readForm(form: HTMLFormElement) {
+    const data = new FormData(form);
+    return { username: String(data.get('username') ?? ''), password: String(data.get('password') ?? '') };
+  }
+
+  function validate(form: HTMLFormElement) {
+    const result = loginSchema.safeParse(readForm(form));
+    const found: Record<string, string> = {};
+    if (!result.success) for (const issue of result.error.issues) found[String(issue.path[0])] ??= issue.message;
+    setFieldErrors(found);
+    return found;
+  }
+
+  function onFieldEvent(e: React.FormEvent<HTMLFormElement>) {
+    const name = (e.target as unknown as HTMLInputElement).name;
+    if (name !== 'username' && name !== 'password') return;
+    setError(null);
+    setTouched((t) => (t.has(name) ? t : new Set(t).add(name)));
+    validate(e.currentTarget);
+  }
+
+  const fieldError = (name: string) => (submitted || touched.has(name) ? fieldErrors[name] : undefined);
+
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
+    setSubmitted(true);
+    const found = validate(e.currentTarget);
+    const first = Object.keys(found)[0];
+    if (first) {
+      e.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
+    const credentials = readForm(e.currentTarget);
     startTransition(async () => {
       try {
         const session = await api<Session>('/auth/login', {
           method: 'POST',
-          body: { username: String(form.get('username') ?? ''), password: String(form.get('password') ?? '') },
+          body: credentials,
         });
         signIn(session);
         navigate(safeNext(params.get('next')), { replace: true });
@@ -63,13 +98,21 @@ export default function Login() {
           <CardDescription>Ingresá para editar el contenido del sitio.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={onSubmit} onChange={() => error && setError(null)}>
+          <form onSubmit={onSubmit} onChange={onFieldEvent} onBlur={onFieldEvent} noValidate>
             <FieldGroup>
-              <Field data-invalid={error ? true : undefined}>
+              <Field data-invalid={error || fieldError('username') ? true : undefined}>
                 <FieldLabel htmlFor="username">Usuario</FieldLabel>
-                <Input id="username" name="username" autoComplete="username" required autoFocus aria-invalid={error ? true : undefined} />
+                <Input
+                  id="username"
+                  name="username"
+                  autoComplete="username"
+                  required
+                  autoFocus
+                  aria-invalid={error || fieldError('username') ? true : undefined}
+                />
+                {fieldError('username') && <FieldError>{fieldError('username')}</FieldError>}
               </Field>
-              <Field data-invalid={error ? true : undefined}>
+              <Field data-invalid={error || fieldError('password') ? true : undefined}>
                 <FieldLabel htmlFor="password">Contraseña</FieldLabel>
                 <div className="relative">
                   <Input
@@ -79,7 +122,7 @@ export default function Login() {
                     autoComplete="current-password"
                     required
                     className="pr-9"
-                    aria-invalid={error ? true : undefined}
+                    aria-invalid={error || fieldError('password') ? true : undefined}
                   />
                   <Button
                     type="button"
@@ -93,6 +136,7 @@ export default function Login() {
                     {showPassword ? <EyeOff /> : <Eye />}
                   </Button>
                 </div>
+                {fieldError('password') && <FieldError>{fieldError('password')}</FieldError>}
                 {error && <FieldError role="alert">{error}</FieldError>}
               </Field>
               <Button type="submit" size="lg" disabled={pending}>

@@ -7,7 +7,7 @@ const dateFormat = new Intl.DateTimeFormat("es-UY", { day: "numeric", month: "lo
 
 export function EventsSection({ events }: { events: SiteContent["events"] }) {
   return (
-    <Section id="eventos" eyebrow="Agenda" title="Eventos">
+    <Section id="eventos" eyebrow="Agenda" title="Próximos eventos">
       {events.length === 0 ? (
         <p className="text-muted-foreground">No hay eventos programados por ahora.</p>
       ) : (

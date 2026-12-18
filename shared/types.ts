@@ -23,9 +23,19 @@ export interface EventItem {
   pending: boolean;
 }
 
-export interface HistoryItem {
+/** Etapa del cuadro de períodos de Quiénes somos. */
+export interface PeriodItem {
   id: string;
   period: string;
+  summary: string;
+  pending: boolean;
+}
+
+/** Hito de la historia año por año. Sin título, el texto funciona como introducción del año. */
+export interface HistoryItem {
+  id: string;
+  year: string;
+  date: string;
   title: string;
   description: string;
   pending: boolean;
@@ -34,16 +44,30 @@ export interface HistoryItem {
 export interface ProjectItem {
   id: string;
   title: string;
-  description: string;
-  status: string;
+  /** Dirección de la página propia: /proyectos/<slug>. */
+  slug: string;
+  summary: string;
+  /** Texto completo en Markdown; vacío = sin página propia. */
+  body: string;
   pending: boolean;
 }
 
 export interface AuthorityItem {
   id: string;
+  group: string;
   role: string;
   name: string;
+  note: string;
   pending: boolean;
+}
+
+/** Enlace a un proyecto asociado o a una entidad relacionada. */
+export interface LinkItem {
+  id: string;
+  group: string;
+  label: string;
+  url: string;
+  description: string;
 }
 
 export interface SocialItem {
@@ -56,8 +80,9 @@ export interface SocialItem {
 export interface SiteContent {
   site: SiteInfo;
   events: EventItem[];
-  about: { intro: string; mission: string; history: HistoryItem[] };
+  about: { intro: string; origins: string; periods: PeriodItem[]; history: HistoryItem[] };
   projects: ProjectItem[];
+  links: LinkItem[];
   authorities: AuthorityItem[];
   contact: { email: string; phone: string; address: string; socials: SocialItem[]; pending: boolean };
 }
@@ -65,7 +90,7 @@ export interface SiteContent {
 /** Fila de datos generales, como la edita el panel. */
 export interface SiteSettings extends SiteInfo {
   aboutIntro: string;
-  aboutMission: string;
+  aboutOrigins: string;
   contactEmail: string;
   contactPhone: string;
   contactAddress: string;
@@ -82,8 +107,15 @@ export interface Session {
   user: AdminUser;
 }
 
+/** Respuesta al editar un usuario; token solo si es el propio (la sesión sigue abierta con él). */
+export interface UserUpdateResult {
+  user: AdminUser;
+  passwordChanged: boolean;
+  token?: string;
+}
+
 export interface Overview {
-  sections: { kind: 'events' | 'history' | 'projects' | 'authorities'; total: number; pending: number }[];
+  sections: { kind: 'events' | 'periods' | 'history' | 'authorities' | 'projects'; total: number; pending: number }[];
   /** El usuario de la sesión sigue con la contraseña inicial "admin". */
   defaultPassword: boolean;
 }

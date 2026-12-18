@@ -1,4 +1,5 @@
 import { settingsFields } from '@shared/entities';
+import { settingsSchema } from '@shared/schemas';
 import type { SiteSettings } from '@shared/types';
 import { api } from '@/api';
 import { useFetch } from '@/hooks/useFetch';
@@ -21,6 +22,7 @@ export default function Settings() {
         title="Información del sitio"
         description="Se usa en el encabezado, el inicio, Quiénes somos y los resultados de buscadores."
         fields={settingsFields}
+        schema={settingsSchema}
         values={{ ...settings }}
         action={async (data) => {
           setData(await api<SiteSettings>('/admin/settings', { method: 'PUT', body: data }));

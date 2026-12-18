@@ -1,7 +1,8 @@
 import {
   CalendarDays,
   History,
-  KeyRound,
+  Link2,
+  ListOrdered,
   LayoutDashboard,
   type LucideIcon,
   Mail,
@@ -17,7 +18,7 @@ export type AdminLink = {
   label: string;
   icon: LucideIcon;
   /** Listado del que se muestran los pendientes en el menú. */
-  kind?: Exclude<EntityKind, "socials">;
+  kind?: Exclude<EntityKind, "socials" | "links">;
 };
 
 // Menú del panel, agrupado. También alimenta el breadcrumb.
@@ -33,17 +34,18 @@ export const adminNav: { label: string; links: AdminLink[] }[] = [
     label: "Contenido",
     links: [
       { href: "/admin/eventos", label: "Eventos", icon: CalendarDays, kind: "events" },
+      { href: "/admin/etapas", label: "Etapas", icon: ListOrdered, kind: "periods" },
       { href: "/admin/historia", label: "Historia", icon: History, kind: "history" },
-      { href: "/admin/proyectos", label: "Proyectos", icon: Telescope, kind: "projects" },
       { href: "/admin/autoridades", label: "Autoridades", icon: UsersRound, kind: "authorities" },
-      { href: "/admin/contacto", label: "Contacto", icon: Mail },
+      { href: "/admin/proyectos", label: "Proyectos", icon: Telescope, kind: "projects" },
+      { href: "/admin/enlaces", label: "Enlaces", icon: Link2 },
+      { href: "/admin/contacto", label: "Contacto y redes", icon: Mail },
     ],
   },
   {
     label: "Acceso",
     links: [
       { href: "/admin/usuarios", label: "Usuarios", icon: UserCog },
-      { href: "/admin/cuenta", label: "Mi contraseña", icon: KeyRound },
     ],
   },
 ];

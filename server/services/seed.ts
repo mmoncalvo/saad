@@ -1,41 +1,31 @@
-// Contenido inicial (provisorio hasta que el diseño aprobado traiga los textos reales) y el usuario admin/admin.
+// Carga el contenido inicial (ver initialContent.ts) y el usuario admin/admin.
 import bcrypt from 'bcryptjs';
-import { Authority, Event, HistoryEntry, Project, SiteSettings, User } from '../models/index.js';
+import { Authority, Event, HistoryEntry, Link, Period, Project, SiteSettings, User } from '../models/index.js';
+import {
+  initialAuthorities,
+  initialEvents,
+  initialHistory,
+  initialLinks,
+  initialPeriods,
+  initialProjects,
+  initialSettings,
+} from './initialContent.js';
 
 export const DEFAULT_USERNAME = 'admin';
 export const DEFAULT_PASSWORD = 'admin';
 
+/** Numera los elementos en el orden en que vienen. */
+const ordered = <T extends object>(rows: T[]) => rows.map((row, i) => ({ ...row, sortOrder: i + 1 }));
+
 export async function seedContent() {
   await User.create({ username: DEFAULT_USERNAME, passwordHash: await bcrypt.hash(DEFAULT_PASSWORD, 12) });
-
-  // PENDIENTE: textos provisorios hasta incorporar los del diseño aprobado.
-  await SiteSettings.create({
-    id: 1,
-    name: 'Sociedad Amigos de la Astronomía de Dolores',
-    shortName: 'SAAD',
-    tagline: 'Mirando el cielo austral desde Dolores',
-    description: 'Sociedad Amigos de la Astronomía de Dolores: divulgación, observación y encuentro alrededor del cielo nocturno.',
-    aboutIntro: 'Texto de presentación de la Sociedad Amigos de la Astronomía de Dolores (se completa con el diseño aprobado).',
-  });
-
-  const pendingEvent = {
-    title: 'Evento a confirmar',
-    location: 'Lugar a confirmar',
-    description: 'Contenido pendiente: cargar título, fecha, hora, lugar y descripción.',
-    pending: true,
-  };
-  await Event.bulkCreate([pendingEvent, pendingEvent]);
-
-  await HistoryEntry.bulkCreate([
-    { period: '1987–2011', title: 'Historia a completar', description: 'Contenido pendiente: falta la historia de la sociedad entre 1987 y 2011.', sortOrder: 1, pending: true },
-    { period: 'Año a confirmar', title: 'Hito a completar', description: 'Contenido pendiente: faltan los años sueltos de la línea de tiempo.', sortOrder: 2, pending: true },
-  ]);
-
-  await Project.create({ title: 'Proyecto a completar', description: 'Contenido pendiente: se toma del diseño aprobado.', sortOrder: 1, pending: true });
-
-  await Authority.bulkCreate(
-    ['Presidencia', 'Secretaría', 'Tesorería'].map((role, i) => ({ role, name: 'Nombre a completar', sortOrder: i + 1, pending: true })),
-  );
+  await SiteSettings.create({ id: 1, ...initialSettings });
+  await Event.bulkCreate(initialEvents);
+  await Period.bulkCreate(ordered(initialPeriods));
+  await HistoryEntry.bulkCreate(ordered(initialHistory));
+  await Authority.bulkCreate(ordered(initialAuthorities));
+  await Project.bulkCreate(ordered(initialProjects));
+  await Link.bulkCreate(ordered(initialLinks));
 }
 
 /** Una base nueva (primer arranque o deploy limpio) recibe el contenido inicial. */

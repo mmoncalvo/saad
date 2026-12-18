@@ -16,12 +16,34 @@ export class Event extends Model {
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false }) pending!: boolean;
 }
 
+@Table({ tableName: 'periods' })
+export class Period extends Model {
+  @PrimaryKey @Column({ type: DataType.STRING, defaultValue: id }) id!: string;
+  @Column({ type: DataType.STRING, allowNull: false }) period!: string;
+  @Column({ type: DataType.TEXT, allowNull: false, defaultValue: '' }) summary!: string;
+  @Column({ type: DataType.INTEGER, allowNull: false, defaultValue: 0 }) sortOrder!: number;
+  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false }) pending!: boolean;
+}
+
 @Table({ tableName: 'history_entries' })
 export class HistoryEntry extends Model {
   @PrimaryKey @Column({ type: DataType.STRING, defaultValue: id }) id!: string;
-  @Column({ type: DataType.STRING, allowNull: false }) period!: string;
-  @Column({ type: DataType.STRING, allowNull: false }) title!: string;
+  @Column({ type: DataType.STRING, allowNull: false }) year!: string;
+  /** Día o mes dentro del año, como texto libre ("15 de febrero"). */
+  @Column({ type: DataType.STRING, allowNull: false, defaultValue: '' }) date!: string;
+  @Column({ type: DataType.STRING, allowNull: false, defaultValue: '' }) title!: string;
   @Column({ type: DataType.TEXT, allowNull: false, defaultValue: '' }) description!: string;
+  @Column({ type: DataType.INTEGER, allowNull: false, defaultValue: 0 }) sortOrder!: number;
+  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false }) pending!: boolean;
+}
+
+@Table({ tableName: 'authorities' })
+export class Authority extends Model {
+  @PrimaryKey @Column({ type: DataType.STRING, defaultValue: id }) id!: string;
+  @Column({ type: DataType.STRING, allowNull: false }) group!: string;
+  @Column({ type: DataType.STRING, allowNull: false, defaultValue: '' }) role!: string;
+  @Column({ type: DataType.STRING, allowNull: false }) name!: string;
+  @Column({ type: DataType.TEXT, allowNull: false, defaultValue: '' }) note!: string;
   @Column({ type: DataType.INTEGER, allowNull: false, defaultValue: 0 }) sortOrder!: number;
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false }) pending!: boolean;
 }
@@ -30,19 +52,22 @@ export class HistoryEntry extends Model {
 export class Project extends Model {
   @PrimaryKey @Column({ type: DataType.STRING, defaultValue: id }) id!: string;
   @Column({ type: DataType.STRING, allowNull: false }) title!: string;
-  @Column({ type: DataType.TEXT, allowNull: false, defaultValue: '' }) description!: string;
-  @Column({ type: DataType.STRING, allowNull: false, defaultValue: '' }) status!: string;
+  @Column({ type: DataType.STRING, allowNull: false, unique: true }) slug!: string;
+  @Column({ type: DataType.TEXT, allowNull: false, defaultValue: '' }) summary!: string;
+  /** Markdown de la página propia del proyecto. */
+  @Column({ type: DataType.TEXT, allowNull: false, defaultValue: '' }) body!: string;
   @Column({ type: DataType.INTEGER, allowNull: false, defaultValue: 0 }) sortOrder!: number;
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false }) pending!: boolean;
 }
 
-@Table({ tableName: 'authorities' })
-export class Authority extends Model {
+@Table({ tableName: 'links' })
+export class Link extends Model {
   @PrimaryKey @Column({ type: DataType.STRING, defaultValue: id }) id!: string;
-  @Column({ type: DataType.STRING, allowNull: false }) role!: string;
-  @Column({ type: DataType.STRING, allowNull: false }) name!: string;
+  @Column({ type: DataType.STRING, allowNull: false }) group!: string;
+  @Column({ type: DataType.STRING, allowNull: false }) label!: string;
+  @Column({ type: DataType.STRING, allowNull: false }) url!: string;
+  @Column({ type: DataType.TEXT, allowNull: false, defaultValue: '' }) description!: string;
   @Column({ type: DataType.INTEGER, allowNull: false, defaultValue: 0 }) sortOrder!: number;
-  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false }) pending!: boolean;
 }
 
 @Table({ tableName: 'social_links' })

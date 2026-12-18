@@ -9,7 +9,7 @@ export class SiteSettings extends Model {
   @Column({ type: DataType.STRING, allowNull: false, defaultValue: '' }) tagline!: string;
   @Column({ type: DataType.TEXT, allowNull: false, defaultValue: '' }) description!: string;
   @Column({ type: DataType.TEXT, allowNull: false, defaultValue: '' }) aboutIntro!: string;
-  @Column({ type: DataType.TEXT, allowNull: false, defaultValue: '' }) aboutMission!: string;
+  @Column({ type: DataType.TEXT, allowNull: false, defaultValue: '' }) aboutOrigins!: string;
   @Column({ type: DataType.STRING, allowNull: false, defaultValue: '' }) contactEmail!: string;
   @Column({ type: DataType.STRING, allowNull: false, defaultValue: '' }) contactPhone!: string;
   @Column({ type: DataType.TEXT, allowNull: false, defaultValue: '' }) contactAddress!: string;

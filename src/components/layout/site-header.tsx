@@ -7,13 +7,14 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SaadLogo } from "@/components/brand/saad-logo";
 
+// Los enlaces van a /#seccion: en la portada solo bajan hasta la sección; desde otra página vuelven a la portada.
 export function SiteHeader({ name, shortName }: { name: string; shortName: string }) {
   const [open, setOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <a href="#inicio" className="flex items-center text-foreground" aria-label={`${name}: ir al inicio`}>
+        <a href="/#inicio" className="flex items-center text-foreground" aria-label={`${name}: ir al inicio`}>
           <SaadLogo title={shortName} className="h-13" />
         </a>
 
@@ -22,7 +23,7 @@ export function SiteHeader({ name, shortName }: { name: string; shortName: strin
             {navigation.map((item) => (
               <li key={item.id}>
                 <a
-                  href={`#${item.id}`}
+                  href={`/#${item.id}`}
                   className="rounded-md px-3 py-2 text-sm text-foreground/75 transition-colors hover:text-foreground"
                 >
                   {item.label}
@@ -54,7 +55,7 @@ export function SiteHeader({ name, shortName }: { name: string; shortName: strin
             {navigation.map((item) => (
               <li key={item.id}>
                 <a
-                  href={`#${item.id}`}
+                  href={`/#${item.id}`}
                   onClick={() => setOpen(false)}
                   className="block rounded-md px-3 py-3 text-foreground/80 hover:bg-foreground/5 hover:text-foreground"
                 >

@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { ChevronsUpDown, ExternalLink, KeyRound, LogOut } from "lucide-react";
+import { ChevronsUpDown, ExternalLink, LogOut, UserPen } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -41,8 +41,8 @@ export function NavUser({ username }: { username: string }) {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => navigate("/admin/cuenta")}>
-                <KeyRound /> Cambiar contraseña
+              <DropdownMenuItem onClick={() => navigate("/admin/usuarios?editar=yo")}>
+                <UserPen /> Editar mi usuario
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => window.open("/", "_blank", "noopener")}>
                 <ExternalLink /> Ver sitio

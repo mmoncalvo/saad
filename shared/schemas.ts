@@ -12,6 +12,21 @@ const optionalDate = z.preprocess(
   z.iso.date({ message: 'Fecha inválida' }).nullable(),
 );
 
+// Años: cuatro cifras. Un período es "2012–2017" o un solo año ("2026"); el formulario los arma con selectores.
+const yearText = z.string().trim().regex(/^\d{4}$/, 'Elegí un año');
+const period = z
+  .string()
+  .trim()
+  .superRefine((value, ctx) => {
+    const match = /^(\d{4})?(?:–(\d{4}))?$/.exec(value);
+    if (!match || value === '') return void ctx.addIssue({ code: 'custom', message: 'Elegí el año de inicio' });
+    const [, from, to] = match;
+    if (!from) return void ctx.addIssue({ code: 'custom', message: 'Elegí el año de inicio' });
+    if (to && to <= from) ctx.addIssue({ code: 'custom', message: 'El año final tiene que ser posterior al inicial' });
+  });
+
+const httpUrl = z.url({ protocol: /^https?$/, message: 'Debe ser un enlace http(s) válido' });
+
 export const entitySchemas = {
   events: z.object({
     title: required(200),
@@ -21,12 +36,35 @@ export const entitySchemas = {
     description: longText.default(''),
     pending,
   }),
-  history: z.object({ period: required(50), title: required(200), description: longText.default(''), pending }),
-  projects: z.object({ title: required(200), status: optionalText(100), description: longText.default(''), pending }),
-  authorities: z.object({ role: required(100), name: required(200), pending }),
+  periods: z.object({ period, summary: longText.default(''), pending }),
+  history: z.object({
+    year: yearText,
+    date: optionalText(100),
+    title: optionalText(200),
+    description: longText.default(''),
+    pending,
+  }),
+  authorities: z.object({
+    group: required(100),
+    role: optionalText(100),
+    name: required(200),
+    note: longText.default(''),
+    pending,
+  }),
+  projects: z.object({
+    title: required(200),
+    slug: text(100)
+      .toLowerCase()
+      .regex(/^[a-z0-9-]*$/, 'Solo minúsculas sin tildes, números y guiones')
+      .default(''),
+    summary: longText.default(''),
+    body: text(100_000).default(''),
+    pending,
+  }),
+  links: z.object({ group: required(100), label: required(200), url: httpUrl, description: longText.default('') }),
   socials: z.object({
     label: required(100),
-    url: z.url({ protocol: /^https?$/, message: 'Debe ser un enlace http(s) válido' }),
+    url: httpUrl,
   }),
 } satisfies Record<EntityKind, z.ZodType>;
 
@@ -36,7 +74,7 @@ export const settingsSchema = z.object({
   tagline: optionalText(200),
   description: optionalText(500),
   aboutIntro: longText.default(''),
-  aboutMission: longText.default(''),
+  aboutOrigins: longText.default(''),
 });
 
 export const contactSchema = z.object({
@@ -50,24 +88,38 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Ingresá tu contraseña'),
 });
 
-export const newUserSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(/^[a-z0-9._-]{3,40}$/, 'Entre 3 y 40 caracteres: letras, números, punto, guion'),
-  password: z.string().min(8, 'Mínimo 8 caracteres').max(200),
-});
+// Sin pasar a minúsculas antes de validar: una mayúscula es un error visible, como dice la ayuda del campo.
+const username = z
+  .string()
+  .trim()
+  .min(3, 'Mínimo 3 caracteres')
+  .max(40, 'Máximo 40 caracteres')
+  .regex(/^[a-z0-9._-]+$/, 'Solo minúsculas, números, punto o guiones');
+const matchingPasswords = {
+  path: ['confirmPassword'],
+  message: 'No coincide con la contraseña',
+};
 
-export const passwordChangeSchema = z
+export const newUserSchema = z
   .object({
-    currentPassword: z.string().min(1, 'Obligatorio'),
-    newPassword: z.string().min(8, 'Mínimo 8 caracteres').max(200),
+    username,
+    password: z.string().min(8, 'Mínimo 8 caracteres').max(200),
     confirmPassword: z.string(),
   })
-  .refine((d) => d.newPassword === d.confirmPassword, {
-    path: ['confirmPassword'],
-    message: 'No coincide con la nueva contraseña',
-  });
+  .refine((d) => d.password === d.confirmPassword, matchingPasswords);
+
+/** Edición de un usuario: contraseña vacía = no se cambia. La actual solo se pide al cambiar la propia. */
+export const userUpdateSchema = z
+  .object({
+    username,
+    currentPassword: z.string().default(''),
+    password: z
+      .string()
+      .max(200)
+      .refine((v) => v === '' || v.length >= 8, 'Mínimo 8 caracteres')
+      .default(''),
+    confirmPassword: z.string().default(''),
+  })
+  .refine((d) => d.password === d.confirmPassword, matchingPasswords);
 
 export const moveSchema = z.object({ direction: z.enum(['up', 'down']) });

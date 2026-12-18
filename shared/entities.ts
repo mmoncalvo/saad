@@ -1,6 +1,10 @@
 // Listados editables del panel: campos de cada formulario y textos de cada listado.
 
-export type FieldType = 'text' | 'textarea' | 'date' | 'email' | 'url' | 'password' | 'checkbox';
+/**
+ * markdown: texto largo con formato (subtítulos, listas, enlaces).
+ * year: selector de año · yearRange: selectores Desde/Hasta, guardados como "2012–2017" (o "2026" si es un solo año).
+ */
+export type FieldType = 'text' | 'textarea' | 'markdown' | 'year' | 'yearRange' | 'date' | 'email' | 'url' | 'password' | 'checkbox';
 
 export type FieldConfig = {
   name: string;
@@ -13,7 +17,7 @@ export type FieldConfig = {
   wide?: boolean;
 };
 
-export const entityKinds = ['events', 'history', 'projects', 'authorities', 'socials'] as const;
+export const entityKinds = ['events', 'periods', 'history', 'authorities', 'projects', 'links', 'socials'] as const;
 export type EntityKind = (typeof entityKinds)[number];
 
 const pendingField: FieldConfig = {
@@ -53,16 +57,50 @@ export const entityConfig: Record<
       pendingField,
     ],
   },
+  periods: {
+    empty: 'Todavía no hay etapas cargadas.',
+    singular: 'etapa',
+    feminine: true,
+    plural: 'Etapas',
+    sortable: true,
+    titleField: 'period',
+    fields: [
+      { name: 'period', label: 'Período', type: 'yearRange', required: true, help: 'Sin año final, la etapa es de un solo año.' },
+      { name: 'summary', label: 'Característica principal', type: 'textarea', wide: true },
+      pendingField,
+    ],
+  },
   history: {
-    empty: 'La línea de tiempo todavía está vacía.',
+    empty: 'La historia todavía está vacía.',
     singular: 'hito',
     plural: 'Historia',
     sortable: true,
     titleField: 'title',
     fields: [
-      { name: 'period', label: 'Año o período', type: 'text', required: true, placeholder: '1987 o 1987–2011' },
-      { name: 'title', label: 'Título', type: 'text', required: true },
-      { name: 'description', label: 'Descripción', type: 'textarea', wide: true },
+      { name: 'year', label: 'Año', type: 'year', required: true },
+      { name: 'date', label: 'Fecha', type: 'text', placeholder: '15 de febrero', help: 'Opcional: día o mes dentro del año.' },
+      {
+        name: 'title',
+        label: 'Título',
+        type: 'text',
+        wide: true,
+        help: 'Sin título, el texto se muestra como introducción del año.',
+      },
+      { name: 'description', label: 'Texto', type: 'markdown', wide: true },
+      pendingField,
+    ],
+  },
+  authorities: {
+    empty: 'Todavía no hay autoridades ni miembros cargados.',
+    singular: 'integrante',
+    plural: 'Autoridades y miembros',
+    sortable: true,
+    titleField: 'name',
+    fields: [
+      { name: 'group', label: 'Grupo', type: 'text', required: true, placeholder: 'Consejo Directivo', help: 'Los integrantes seguidos del mismo grupo se muestran juntos.' },
+      { name: 'role', label: 'Cargo', type: 'text', placeholder: 'Presidente', help: 'Opcional.' },
+      { name: 'name', label: 'Nombre', type: 'text', required: true, wide: true, placeholder: 'Prof. Nombre Apellido' },
+      { name: 'note', label: 'Nota', type: 'textarea', wide: true, help: 'Opcional: aclaración que se muestra debajo del nombre.' },
       pendingField,
     ],
   },
@@ -73,29 +111,43 @@ export const entityConfig: Record<
     sortable: true,
     titleField: 'title',
     fields: [
-      { name: 'title', label: 'Título', type: 'text', required: true },
-      { name: 'status', label: 'Estado', type: 'text', placeholder: 'En curso, finalizado…' },
-      { name: 'description', label: 'Descripción', type: 'textarea', wide: true },
+      { name: 'title', label: 'Título', type: 'text', required: true, wide: true },
+      {
+        name: 'slug',
+        label: 'Dirección de la página',
+        type: 'text',
+        placeholder: 'paseo-solar',
+        help: 'Vacío = se arma con el título.',
+      },
+      { name: 'summary', label: 'Resumen', type: 'textarea', wide: true, help: 'Se muestra en la tarjeta de la sección Proyectos.' },
+      {
+        name: 'body',
+        label: 'Texto completo',
+        type: 'markdown',
+        wide: true,
+        help: 'Con texto, el proyecto tiene página propia ("Leer más").',
+      },
       pendingField,
     ],
   },
-  authorities: {
-    empty: 'Todavía no hay autoridades cargadas.',
-    singular: 'cargo',
-    plural: 'Autoridades',
+  links: {
+    empty: 'Todavía no hay enlaces cargados.',
+    singular: 'enlace',
+    plural: 'Enlaces',
     sortable: true,
-    titleField: 'role',
+    titleField: 'label',
     fields: [
-      { name: 'role', label: 'Cargo', type: 'text', required: true },
-      { name: 'name', label: 'Nombre', type: 'text', required: true },
-      pendingField,
+      { name: 'group', label: 'Grupo', type: 'text', required: true, placeholder: 'Proyectos asociados', help: 'Por ejemplo: Proyectos asociados o Entidades relacionadas.' },
+      { name: 'label', label: 'Nombre', type: 'text', required: true, wide: true },
+      { name: 'url', label: 'Enlace', type: 'url', required: true, wide: true, placeholder: 'https://…' },
+      { name: 'description', label: 'Descripción', type: 'textarea', wide: true, help: 'Opcional.' },
     ],
   },
   socials: {
-    empty: 'Todavía no hay redes ni enlaces.',
+    empty: 'Todavía no hay redes sociales.',
     singular: 'red social',
     feminine: true,
-    plural: 'Redes y enlaces',
+    plural: 'Redes sociales',
     sortable: true,
     titleField: 'label',
     fields: [
@@ -111,7 +163,7 @@ export const settingsFields: FieldConfig[] = [
   { name: 'tagline', label: 'Frase del inicio', type: 'text' },
   { name: 'description', label: 'Descripción para buscadores', type: 'textarea', wide: true },
   { name: 'aboutIntro', label: 'Quiénes somos: presentación', type: 'textarea', wide: true },
-  { name: 'aboutMission', label: 'Quiénes somos: segundo párrafo (opcional)', type: 'textarea', wide: true },
+  { name: 'aboutOrigins', label: 'Quiénes somos: orígenes e historia', type: 'textarea', wide: true },
 ];
 
 export const contactFields: FieldConfig[] = [
@@ -120,13 +172,42 @@ export const contactFields: FieldConfig[] = [
   { name: 'contactAddress', label: 'Dirección', type: 'textarea', wide: true },
 ];
 
+const usernameField: FieldConfig = {
+  name: 'username',
+  label: 'Usuario',
+  type: 'text',
+  required: true,
+  wide: true,
+  help: 'De 3 a 40 caracteres: minúsculas, números, punto o guiones.',
+};
+
 export const newUserFields: FieldConfig[] = [
-  { name: 'username', label: 'Usuario', type: 'text', required: true, wide: true, help: 'De 3 a 40 caracteres: minúsculas, números, punto o guiones.' },
-  { name: 'password', label: 'Contraseña', type: 'password', required: true, wide: true, help: 'Mínimo 8 caracteres.' },
+  usernameField,
+  { name: 'password', label: 'Contraseña', type: 'password', required: true, help: 'Mínimo 8 caracteres.' },
+  { name: 'confirmPassword', label: 'Repetir contraseña', type: 'password', required: true },
 ];
 
-export const passwordFields: FieldConfig[] = [
-  { name: 'currentPassword', label: 'Contraseña actual', type: 'password', required: true, wide: true },
-  { name: 'newPassword', label: 'Nueva contraseña', type: 'password', required: true, help: 'Mínimo 8 caracteres.' },
-  { name: 'confirmPassword', label: 'Repetir nueva contraseña', type: 'password', required: true },
+/** Campos para editar un usuario; al propio se le pide además la contraseña actual. */
+export const userEditFields = (isSelf: boolean): FieldConfig[] => [
+  usernameField,
+  ...(isSelf
+    ? [
+        {
+          name: 'currentPassword',
+          label: 'Tu contraseña actual',
+          type: 'password',
+          wide: true,
+          help: 'Solo hace falta para cambiar tu contraseña.',
+        } satisfies FieldConfig,
+      ]
+    : []),
+  { name: 'password', label: 'Nueva contraseña', type: 'password', help: 'Vacío = no se cambia. Mínimo 8 caracteres.' },
+  { name: 'confirmPassword', label: 'Repetir nueva contraseña', type: 'password' },
 ];
+
+/** Años que ofrecen los selectores: desde la fundación de la SAAD hasta unos años adelante, el más reciente primero. */
+export const FIRST_YEAR = 1987;
+export function selectableYears(now = new Date()) {
+  const last = now.getFullYear() + 5;
+  return Array.from({ length: last - FIRST_YEAR + 1 }, (_, i) => String(last - i));
+}

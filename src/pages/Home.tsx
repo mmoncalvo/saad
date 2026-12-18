@@ -23,6 +23,7 @@ export default function Home() {
     api<SiteContent>('/content')
       .then((data) => {
         setContent(data);
+        console.log("🚀 ~ Home ~ data:", data)
         setError(null);
       })
       .catch((err: Error) => setError(err.message));
@@ -64,8 +65,8 @@ export default function Home() {
         <Hero site={site} />
         <EventsSection events={content.events} />
         <AboutSection about={content.about} />
-        <ProjectsSection projects={content.projects} />
         <AuthoritiesSection authorities={content.authorities} />
+        <ProjectsSection projects={content.projects} links={content.links} />
         <ContactSection contact={content.contact} />
       </main>
       <SiteFooter name={site.name} shortName={site.shortName} />

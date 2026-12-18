@@ -4,13 +4,23 @@ import { app, auth, login, request, resetDb } from './helpers.js';
 beforeEach(resetDb);
 
 describe('public content', () => {
-  it('returns the whole site with the initial placeholders', async () => {
+  it('returns the whole site with the initial content from the document', async () => {
     const res = await request(app).get('/api/content');
     expect(res.status).toBe(200);
     const content = res.body.data;
-    expect(content.site.shortName).toBe('SAAD');
+    expect(content.site).toMatchObject({ shortName: 'SAAD', tagline: 'Desde 1987' });
     expect(content.events).toHaveLength(2);
-    expect(content.authorities.map((a: { role: string }) => a.role)).toEqual(['Presidencia', 'Secretaría', 'Tesorería']);
+    expect(content.about.periods.map((p: { period: string }) => p.period)).toEqual(['1987–2001', '2001–2011', '2012–2017', '2018–2019', '2020–2023', '2026']);
+    const years = [...new Set(content.about.history.map((h: { year: string }) => h.year))];
+    expect(years).toEqual(['2012', '2013', '2014', '2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026']);
+    expect([...new Set(content.authorities.map((a: { group: string }) => a.group))]).toEqual(['Consejo Directivo', 'Presidencia de honor', 'Miembros']);
+    expect(content.authorities[0]).toMatchObject({ role: 'Presidente', name: 'Prof. Neville Charbonnier' });
+    expect(content.projects.map((p: { slug: string }) => p.slug)).toEqual([
+      'paseo-solar-del-uruguay',
+      'laboratorio-y-observatorio-liceo-taruselli',
+      'nomenclatura-sudamericana-de-lunas-llenas',
+    ]);
+    expect(content.links.map((l: { group: string }) => l.group)).toEqual(['Proyectos asociados', 'Entidades relacionadas']);
     expect(content.contact.pending).toBe(true);
   });
 });
@@ -26,18 +36,27 @@ describe('auth', () => {
     expect((await request(app).get('/api/admin/overview')).status).toBe(401);
   });
 
-  it('warns about the default password and closes other sessions when it changes', async () => {
+  it('warns about the default password and asks for it to change your own', async () => {
     const token = await login();
     const overview = await request(app).get('/api/admin/overview').set(auth(token));
     expect(overview.body.data.defaultPassword).toBe(true);
     expect(overview.body.data.sections.find((s: { kind: string }) => s.kind === 'events')).toEqual({ kind: 'events', total: 2, pending: 2 });
 
-    const wrong = await request(app).put('/api/auth/me/password').set(auth(token)).send({ currentPassword: 'x', newPassword: 'nueva-clave', confirmPassword: 'nueva-clave' });
-    expect(wrong.status).toBe(400);
-    expect(wrong.body.fields).toEqual({ currentPassword: 'Incorrecta' });
+    const me = (await request(app).get('/api/auth/me').set(auth(token))).body.data.user;
+    const edit = (body: object) => request(app).put(`/api/admin/users/${me.id}`).set(auth(token)).send({ username: 'admin', ...body });
 
-    const changed = await request(app).put('/api/auth/me/password').set(auth(token)).send({ currentPassword: 'admin', newPassword: 'nueva-clave', confirmPassword: 'nueva-clave' });
+    const missing = await edit({ password: 'nueva-clave', confirmPassword: 'nueva-clave' });
+    expect(missing.status).toBe(400);
+    expect(missing.body.fields).toEqual({ currentPassword: 'Obligatoria para cambiar tu contraseña' });
+    const wrong = await edit({ currentPassword: 'x', password: 'nueva-clave', confirmPassword: 'nueva-clave' });
+    expect(wrong.body.fields).toEqual({ currentPassword: 'Incorrecta' });
+    const mismatch = await edit({ currentPassword: 'admin', password: 'nueva-clave', confirmPassword: 'otra-clave' });
+    expect(mismatch.body.fields).toEqual({ confirmPassword: 'No coincide con la contraseña' });
+
+    // Cambiar la propia contraseña cierra las demás sesiones; la de quien edita sigue con el token nuevo.
+    const changed = await edit({ currentPassword: 'admin', password: 'nueva-clave', confirmPassword: 'nueva-clave' });
     expect(changed.status).toBe(200);
+    expect(changed.body.data).toMatchObject({ passwordChanged: true, user: { username: 'admin' } });
     expect((await request(app).get('/api/auth/me').set(auth(token))).status).toBe(401);
     const fresh = await request(app).get('/api/admin/overview').set(auth(changed.body.data.token));
     expect(fresh.body.data.defaultPassword).toBe(false);
@@ -66,24 +85,50 @@ describe('panel', () => {
     expect(events.at(-1).date).toBeNull();
   });
 
+  it('accepts only years in periods and history', async () => {
+    const token = await login();
+    const post = (kind: string, body: object) => request(app).post(`/api/admin/entities/${kind}`).set(auth(token)).send(body);
+    expect((await post('periods', { period: '2024–2026' })).status).toBe(201);
+    expect((await post('periods', { period: '2027' })).status).toBe(201);
+    expect((await post('periods', { period: 'los noventa' })).body.fields).toEqual({ period: 'Elegí el año de inicio' });
+    expect((await post('periods', { period: '2020–2010' })).body.fields).toEqual({ period: 'El año final tiene que ser posterior al inicial' });
+    expect((await post('history', { year: '2027' })).status).toBe(201);
+    expect((await post('history', { year: 'ayer' })).body.fields).toEqual({ year: 'Elegí un año' });
+  });
+
   it('adds, moves, edits and deletes items of a sorted list', async () => {
     const token = await login();
-    const created = await request(app).post('/api/admin/entities/projects').set(auth(token)).send({ title: 'Telescopio', status: 'En curso' });
+    const list = async () => (await request(app).get('/api/admin/entities/projects').set(auth(token))).body.data as { title: string; slug: string }[];
+    const titles = async () => (await list()).map((p) => p.title);
+    const initial = await titles();
+
+    const created = await request(app).post('/api/admin/entities/projects').set(auth(token)).send({ title: 'Telescopio' });
     expect(created.status).toBe(201);
     const id = created.body.data.id;
-
-    const titles = async () => (await request(app).get('/api/admin/entities/projects').set(auth(token))).body.data.map((p: { title: string }) => p.title);
-    expect(await titles()).toEqual(['Proyecto a completar', 'Telescopio']);
+    expect(await titles()).toEqual([...initial, 'Telescopio']);
 
     await request(app).post(`/api/admin/entities/projects/${id}/move`).set(auth(token)).send({ direction: 'up' });
-    expect(await titles()).toEqual(['Telescopio', 'Proyecto a completar']);
+    expect((await titles()).at(-2)).toBe('Telescopio');
 
     const edited = await request(app).put(`/api/admin/entities/projects/${id}`).set(auth(token)).send({ title: 'Telescopio nuevo', pending: true });
     expect(edited.status).toBe(200);
-    expect(await titles()).toEqual(['Telescopio nuevo', 'Proyecto a completar']);
+    expect((await titles()).at(-2)).toBe('Telescopio nuevo');
 
     await request(app).delete(`/api/admin/entities/projects/${id}`).set(auth(token));
-    expect(await titles()).toEqual(['Proyecto a completar']);
+    expect(await titles()).toEqual(initial);
+  });
+
+  it('builds a unique page address for each project', async () => {
+    const token = await login();
+    const create = (body: object) => request(app).post('/api/admin/entities/projects').set(auth(token)).send(body);
+    await create({ title: 'Cielo Oscuro Ñandú' });
+    await create({ title: 'Cielo oscuro ñandú' });
+    const slugs = (await request(app).get('/api/content')).body.data.projects.map((p: { slug: string }) => p.slug);
+    expect(slugs.slice(-2)).toEqual(['cielo-oscuro-nandu', 'cielo-oscuro-nandu-2']);
+
+    const bad = await create({ title: 'Otro', slug: 'con espacios' });
+    expect(bad.status).toBe(400);
+    expect(bad.body.fields.slug).toBe('Solo minúsculas sin tildes, números y guiones');
   });
 
   it('rejects unknown lists and invalid links', async () => {
@@ -96,11 +141,17 @@ describe('panel', () => {
 
   it('manages users but never removes your own', async () => {
     const token = await login();
-    const created = await request(app).post('/api/admin/users').set(auth(token)).send({ username: 'Marta', password: 'clave-segura' });
+    const create = (body: object) => request(app).post('/api/admin/users').set(auth(token)).send(body);
+    const upper = await create({ username: 'Marta', password: 'clave-segura', confirmPassword: 'clave-segura' });
+    expect(upper.status).toBe(400);
+    expect(upper.body.fields).toEqual({ username: 'Solo minúsculas, números, punto o guiones' });
+    const created = await create({ username: ' marta ', password: 'clave-segura', confirmPassword: 'clave-segura' });
     expect(created.status).toBe(201);
     expect(created.body.data.username).toBe('marta');
-    const duplicate = await request(app).post('/api/admin/users').set(auth(token)).send({ username: 'marta', password: 'clave-segura' });
-    expect(duplicate.status).toBe(409);
+    expect((await create({ username: 'marta', password: 'clave-segura', confirmPassword: 'clave-segura' })).status).toBe(409);
+    expect((await create({ username: 'pedro', password: 'clave-segura', confirmPassword: 'otra' })).body.fields).toEqual({
+      confirmPassword: 'No coincide con la contraseña',
+    });
 
     const me = (await request(app).get('/api/auth/me').set(auth(token))).body.data.user;
     expect((await request(app).delete(`/api/admin/users/${me.id}`).set(auth(token))).status).toBe(400);
@@ -108,5 +159,25 @@ describe('panel', () => {
     const martaToken = await login('marta', 'clave-segura');
     expect((await request(app).delete(`/api/admin/users/${created.body.data.id}`).set(auth(token))).status).toBe(200);
     expect((await request(app).get('/api/auth/me').set(auth(martaToken))).status).toBe(401);
+  });
+
+  it('edits other users: rename, and a new password closes their sessions', async () => {
+    const token = await login();
+    const created = await request(app).post('/api/admin/users').set(auth(token)).send({ username: 'marta', password: 'clave-segura', confirmPassword: 'clave-segura' });
+    const id = created.body.data.id;
+    const edit = (body: object) => request(app).put(`/api/admin/users/${id}`).set(auth(token)).send(body);
+    const martaToken = await login('marta', 'clave-segura');
+
+    expect((await edit({ username: 'admin' })).status).toBe(409);
+    const renamed = await edit({ username: 'marta.p' });
+    expect(renamed.body.data).toEqual({ user: expect.objectContaining({ username: 'marta.p' }), passwordChanged: false });
+    expect((await request(app).get('/api/auth/me').set(auth(martaToken))).status).toBe(200);
+
+    // A otro usuario no se le pide la contraseña actual; sus sesiones se cierran y no se devuelve token.
+    const reset = await edit({ username: 'marta.p', password: 'clave-nueva', confirmPassword: 'clave-nueva' });
+    expect(reset.body.data.passwordChanged).toBe(true);
+    expect(reset.body.data.token).toBeUndefined();
+    expect((await request(app).get('/api/auth/me').set(auth(martaToken))).status).toBe(401);
+    expect(await login('marta.p', 'clave-nueva')).toBeTruthy();
   });
 });

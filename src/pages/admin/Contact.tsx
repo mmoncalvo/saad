@@ -1,4 +1,5 @@
 import { contactFields } from '@shared/entities';
+import { contactSchema } from '@shared/schemas';
 import type { SiteSettings } from '@shared/types';
 import { api } from '@/api';
 import { useFetch } from '@/hooks/useFetch';
@@ -28,13 +29,14 @@ export default function Contact() {
           idPrefix="contact"
           title="Datos de contacto"
           fields={contactFields}
+          schema={contactSchema}
           values={{ ...settings }}
           action={async (data) => {
             setData(await api<SiteSettings>('/admin/contact', { method: 'PUT', body: data }));
             return 'Cambios guardados.';
           }}
         />
-        <EntityList kind="socials" items={socials} title="Redes y enlaces" onChanged={reload} />
+        <EntityList kind="socials" items={socials} title="Redes sociales" onChanged={reload} />
       </div>
     </>
   );
