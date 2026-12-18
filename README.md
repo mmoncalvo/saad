@@ -23,8 +23,6 @@ El sitio queda en http://localhost:3000 (o el `PORT` del `.env`) y el panel en `
 | `npm test` | Tests de la API |
 | `npm run db:seed` | **Borra todo** y vuelve a cargar el contenido inicial |
 
-## Contenido pendiente
-
-La estructura y el contenido inicial salen del documento que envió la SAAD (14/12/2026), en `server/services/initialContent.ts`. Lo que el documento deja vacío aparece en el sitio con el aviso "Contenido pendiente" y se cuenta en el panel: próximos eventos, las etapas 1987–2001 y 2001–2011, los años 2013 a 2016, 2024 y 2025, el proyecto del Laboratorio del Liceo Taruselli, los datos de contacto y las redes sociales.
+## Formato de los textos
 
 Los textos largos (historia y páginas de proyectos) admiten formato Markdown: `## Subtítulo`, `**negrita**`, `- lista`, `1. lista`, `[texto](https://…)`.
