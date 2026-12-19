@@ -44,7 +44,7 @@ export function SiteHeader({ name, shortName }: { name: string; shortName: strin
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <SectionLink id="inicio" className="flex items-center text-foreground" aria-label={`${name}: ir al inicio`}>
           <SaadLogo title={shortName} className="h-13" />
