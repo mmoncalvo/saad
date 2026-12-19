@@ -5,6 +5,11 @@ import type { SiteContent } from "@shared/types";
 // Respaldo del hero anterior, con el cielo en SVG: hero-svg.tsx.
 const PHOTO_CREDIT_URL = "https://www.eso.org/public/images/eso1629l/";
 
+// Igual que el <link rel="preload"> de index.html: si cambian, cambiar los dos.
+// En vertical la foto se recorta a lo alto y se ve mucho más ancha que la pantalla.
+const HERO_SIZES = "(orientation: portrait) 330vw, 100vw";
+const HERO_AVIF = [960, 1280, 1920, 2560].map((w) => `/hero/cruz-del-sur-${w}.avif ${w}w`).join(", ");
+
 // Al hacer scroll el cielo baja más lento que la página (parallax) y gira alrededor de la Cruz,
 // como el giro del cielo austral (horario mirando al sur).
 const PARALLAX = 0.25;
@@ -58,15 +63,18 @@ export function Hero({ site }: { site: SiteContent["site"] }) {
         className="absolute inset-x-0 -top-[20%] bottom-0 -z-10 origin-[52%_47%] will-change-transform"
         style={{ transform: `scale(${BASE_SCALE})` }}
       >
-        <img
-          src="/hero/cruz-del-sur-1280.webp"
-          srcSet="/hero/cruz-del-sur-1280.webp 1280w, /hero/cruz-del-sur-2560.webp 2560w"
-          sizes="(orientation: portrait) 330vw, 100vw"
-          alt="La Cruz del Sur sobre la Vía Láctea, con Alfa Centauro a la izquierda y la Nebulosa de Carina a la derecha"
-          fetchPriority="high"
-          decoding="async"
-          className="size-full object-cover object-[52%_47%]"
-        />
+        {/* AVIF en cuatro anchos (index.html la precarga); WebP para los navegadores sin AVIF. */}
+        <picture className="block size-full">
+          <source type="image/avif" srcSet={HERO_AVIF} sizes={HERO_SIZES} />
+          <img
+            src="/hero/cruz-del-sur-1280.webp"
+            srcSet="/hero/cruz-del-sur-1280.webp 1280w, /hero/cruz-del-sur-2560.webp 2560w"
+            sizes={HERO_SIZES}
+            alt="La Cruz del Sur sobre la Vía Láctea, con Alfa Centauro a la izquierda y la Nebulosa de Carina a la derecha"
+            fetchPriority="high"
+            className="size-full object-cover object-[52%_47%]"
+          />
+        </picture>
       </div>
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/15 to-black/30" />
       <div className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">

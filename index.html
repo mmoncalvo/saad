@@ -6,6 +6,15 @@
     <meta name="description" content="Sociedad Amigos de la Astronomía de Dolores: divulgación, observación y encuentro alrededor del cielo nocturno." />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
+    <!-- Foto del hero: se pide junto con la app, sin esperar a que React la muestre (ver hero.tsx). -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/avif"
+      imagesrcset="/hero/cruz-del-sur-960.avif 960w, /hero/cruz-del-sur-1280.avif 1280w, /hero/cruz-del-sur-1920.avif 1920w, /hero/cruz-del-sur-2560.avif 2560w"
+      imagesizes="(orientation: portrait) 330vw, 100vw"
+      fetchpriority="high"
+    />
     <title>Sociedad Amigos de la Astronomía de Dolores (SAAD)</title>
     <script>
       try {
