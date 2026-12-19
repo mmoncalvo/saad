@@ -569,3 +569,85 @@ export const initialLinks = [
     description: '',
   },
 ];
+
+/**
+ * Fotos iniciales de la galería (chat de WhatsApp con Freddy Planchon, diciembre de 2026). Los archivos están en
+ * server/seed-media/gallery: <file>.webp (hasta 1600 px) y <file>.thumb.webp (800 px).
+ * Pendientes: la 2023-eclipse (no se ve el eclipse: confirmar que es esa actividad) y la festejo-150 (sin descripción).
+ */
+export const initialGallery = [
+  {
+    file: '2018-hourcade',
+    width: 1600,
+    height: 1200,
+    date: '2018-01-27',
+    caption: 'Conferencia sobre ovnis del investigador Milton Hourcade.',
+    alt: 'Grupo de personas de pie frente al cartel de la SAAD y las banderas; en el centro, un hombre sostiene un diploma.',
+    pending: false,
+  },
+  {
+    file: '2019-celestron-114',
+    width: 1600,
+    height: 1200,
+    date: '2019-02-23',
+    caption: 'Primera luz del telescopio Celestron 114.',
+    alt: 'Grupo de adultos y niños de noche, al aire libre, junto a un telescopio.',
+    pending: false,
+  },
+  {
+    file: '2020-tancredi',
+    width: 1600,
+    height: 1066,
+    date: '2020-08-20',
+    caption:
+      'Salón de Actos del Liceo Taruselli, conferencia pública del licenciado Gonzalo Tancredi. Neville Charbonnier asume como presidente de la Sociedad Amigos de la Astronomía de Dolores.',
+    alt: 'Grupo de personas con tapabocas en un escenario, frente a una pantalla de proyección.',
+    pending: false,
+  },
+  {
+    file: '2021-bolidos',
+    width: 960,
+    height: 540,
+    date: '2021-10-01',
+    caption: 'Instalación de una estación del Proyecto Bólidos del ConoSur en la azotea del Liceo Taruselli.',
+    alt: 'Dos hombres nivelan una cámara de vigilancia del cielo en una azotea, con la ciudad de fondo.',
+    pending: false,
+  },
+  {
+    file: '2023-eclipse',
+    width: 1024,
+    height: 699,
+    date: '2023-10-14',
+    caption: 'Observación de un eclipse parcial de Sol.',
+    alt: 'Cuatro personas sonrientes junto al cartel de la SAAD, en un jardín con flores, de día.',
+    pending: true,
+  },
+  {
+    file: '2023-luna',
+    width: 1024,
+    height: 768,
+    date: '2023-10-27',
+    caption: 'Observación de la Luna junto al Observatorio de Astronomía del Liceo Taruselli.',
+    alt: 'Grupo de personas en un campo al atardecer junto a un telescopio, con la Luna en el cielo.',
+    pending: false,
+  },
+  {
+    file: '2026-paseo-solar',
+    width: 1200,
+    height: 1600,
+    date: '2026-08-04',
+    caption:
+      'Rambla El Prado: alumnos de Arte y Diseño del Taruselli, docentes y miembros de la Sociedad Amigos de la Astronomía de Dolores durante la confección del Paseo Solar del Uruguay, área Dolores.',
+    alt: 'Grupo numeroso de estudiantes y adultos en un sendero de un parque, con árboles sin hojas.',
+    pending: false,
+  },
+  {
+    file: 'festejo-150',
+    width: 1600,
+    height: 1066,
+    date: null,
+    caption: 'Festejo de los 150 años, con alumnos y docentes.',
+    alt: 'Grupo numeroso de jóvenes y adultos en un salón, frente a globos dorados con el número 150.',
+    pending: true,
+  },
+];

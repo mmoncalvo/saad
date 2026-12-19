@@ -61,6 +61,13 @@ export const entitySchemas = {
     body: text(100_000).default(''),
     pending,
   }),
+  gallery: z.object({
+    imageId: z.string().trim().min(1, 'Elegí una foto').max(100),
+    caption: required(1000),
+    date: optionalDate.default(null),
+    alt: optionalText(500),
+    pending,
+  }),
   links: z.object({ group: required(100), label: required(200), url: httpUrl, description: longText.default('') }),
   socials: z.object({
     label: required(100),

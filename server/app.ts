@@ -19,6 +19,8 @@ export function createApp({ scriptHashes = [] as string[] } = {}) {
   // Solo se registran las peticiones a la API (no los archivos que sirve Vite).
   if (!config.isTest) app.use(morgan('dev', { skip: (req) => !req.originalUrl.startsWith('/api') }));
   app.use('/api', cors({ origin: config.isProduction ? config.corsOrigins : true }));
+  // Las fotos del panel llegan ya reducidas, en base64: es la única ruta con un límite mayor.
+  app.use('/api/admin/media', express.json({ limit: '8mb' }));
   app.use(express.json({ limit: '100kb' }));
   app.use('/api', apiRoutes);
   app.use('/api', notFound);

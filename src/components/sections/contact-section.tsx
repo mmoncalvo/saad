@@ -10,7 +10,7 @@ export function ContactSection({ contact }: { contact: SiteContent["contact"] })
   ];
 
   return (
-    <Section id="contacto" eyebrow="Escribinos" title="Contacto">
+    <Section id="contacto" eyebrow="Escribinos" title="Contacto" className="bg-muted/40">
       {contact.pending && <PlaceholderNote className="mb-6">Datos de contacto pendientes</PlaceholderNote>}
       <dl className="grid gap-6 sm:grid-cols-3">
         {rows.map((row) => (

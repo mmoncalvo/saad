@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Site of the Sociedad Amigos de la Astronomía de Dolores (SAAD): a one-page public site (sections `inicio`, `eventos`, `quienes-somos`, `proyectos`, `autoridades`, `contacto`) plus an admin panel at `/admin` to edit all its content. Single-app repo with the same stack as detoke: Vite + React 19 frontend, Express 4 backend (SQLite by default, Postgres with `DATABASE_URL`). It replaces the earlier Next.js version (the parent folder), which it ports feature by feature.
+Site of the Sociedad Amigos de la Astronomía de Dolores (SAAD): a one-page public site (sections `inicio`, `eventos`, `quienes-somos`, `linea-de-tiempo`, `autoridades`, `proyectos`, `galeria`, `contacto`) plus an admin panel at `/admin` to edit all its content. Single-app repo with the same stack as detoke: Vite + React 19 frontend, Express 4 backend (SQLite by default, Postgres with `DATABASE_URL`). It replaces the earlier Next.js version (the parent folder), which it ports feature by feature.
 
 ## Language Rule
 
@@ -29,7 +29,8 @@ server/app.ts       → createApp(): security headers, compression, cors, json, 
 server/models/      → User, SiteSettings (single row id = 1), Event, Period, HistoryEntry, Authority, Project, Link, SocialLink
 server/routes/      → content (public), auth, admin
 server/middleware/  → requireAuth (JWT Bearer), errorHandler (asyncHandler, HttpError), rateLimit, security
-server/services/    → content (reads + serializers), realtime (Socket.IO), seed, response (ok helper)
+server/services/    → content (reads + serializers), media (image uploads), realtime (Socket.IO), seed, response (ok helper)
+server/seed-media/  → initial gallery photos (WebP, full and .thumb), loaded by the seed
 shared/             → types.ts, schemas.ts (zod), entities.ts (panel lists and form fields), navigation.ts, realtime.ts
 src/                → React SPA (react-router v7): pages/, pages/admin/, layouts/, components/, context/
 src/router.tsx      → Data router (createBrowserRouter): all routes; the public site loads its content with a route loader
@@ -38,13 +39,13 @@ src/components/ui/  → shadcn/ui, style base-nova on @base-ui/react (`render` p
 ```
 
 **Key patterns:**
-- Public navigation uses React Router's data APIs, not manual fetching or scrolling. The "site" route loads `/content` once (`siteContentLoader`, `shouldRevalidateSiteContent`) for the home page and `/proyectos/:slug`; pages read it with `useSiteContent()`. `PublicLayout` re-runs it with `useRevalidator()` when the panel saves (`content:changed`). `<ScrollRestoration />` in `RootLayout` scrolls to the top or to the `#anchor` on new pages and restores the exact position on back/forward. Internal links are always `<Link>`; "← Proyectos" is `navigate(-1)` when there is history. There is no global CSS smooth scroll (it would animate the restoration); only header links on the home page request a smooth scroll.
+- Public navigation uses React Router's data APIs, not manual fetching or scrolling. The "site" route loads `/content` once (`siteContentLoader`, `shouldRevalidateSiteContent`) for the home page, `/proyectos/:slug` and `/galeria`; pages read it with `useSiteContent()`. `PublicLayout` re-runs it with `useRevalidator()` when the panel saves (`content:changed`). `<ScrollRestoration />` in `RootLayout` scrolls to the top or to the `#anchor` on new pages and restores the exact position on back/forward. Internal links are always `<Link>`; "← Proyectos" is `navigate(-1)` when there is history. There is no global CSS smooth scroll (it would animate the restoration); only header links on the home page request a smooth scroll.
 - API responses are always `{ success, data }` or `{ success: false, error, fields? }`. A `ZodError` becomes 400 with `fields` (first message per field), which `EntityForm` shows under each input.
 - Express 4 does not catch async errors: wrap every async handler in `asyncHandler`, and throw `HttpError` (optionally with `fields`) or let zod throw.
 - API routes: `GET /api/content` (public, the whole site in one response), `/api/auth` (`login`, `me`), `/api/admin` (`overview`, `settings`, `contact`, `entities/:kind[/:id[/move]]`, `users[/:id]`), `/api/health`.
 - Editable lists are generic: `shared/entities.ts` defines the kinds (`events`, `periods`, `history`, `authorities`, `projects`, `links`, `socials`), their fields and texts; `shared/schemas.ts` their validation; `server/services/content.ts` their models, order and public fields. A new field goes in the model, the schema, the serializer and the field list.
 - Events are ordered by date with undated ones (to be confirmed) last; the other lists by `sortOrder`, renumbered on every move.
-- The site structure follows the content document the SAAD sent (14/12/2026); its text is the initial content in `server/services/initialContent.ts`. Sections, in order: inicio, eventos, quienes-somos (intro, origins, `periods`, `history` grouped by year), autoridades (grouped by `group`), proyectos (cards plus `links` grouped by `group`), contacto.
+- The site structure follows the content document the SAAD sent (14/12/2026); its text is the initial content in `server/services/initialContent.ts`. Sections, in order: inicio, eventos, quienes-somos (intro, origins, `periods`, `history` grouped by year), autoridades (grouped by `group`), proyectos (cards plus `links` grouped by `group`), galeria (the six newest photos; all of them at `/galeria`), contacto.
 - Grouping (history by year, authorities and links by group) is by consecutive rows in panel order, see `src/lib/group.ts`.
 - Long texts (history descriptions, project bodies) are Markdown, rendered by `src/components/markdown.tsx` (react-markdown, no raw HTML). A project with a body gets its own page at `/proyectos/:slug`; the server fills and dedupes the slug (`uniqueProjectSlug`).
 - Every row but links and socials has `pending`: the site shows "Contenido pendiente" and the panel counts it. Contact is pending while no contact data exists.
@@ -58,3 +59,4 @@ src/components/ui/  → shadcn/ui, style base-nova on @base-ui/react (`render` p
 
 - Everything clickable shows the hand cursor (`src/index.css`, `@layer base`).
 - The hero is always nocturnal regardless of the color mode. `src/components/southern-sky.tsx` is provisional until the approved design arrives.
+- Gallery photos are stored in the database (`media` table: reduced image + thumbnail as BLOBs), because Render's disk is not persistent. The panel resizes each photo in the browser (canvas, WebP or JPEG, 1600 px and 800 px) and posts it as base64 to `POST /api/admin/media` (the only route with an 8 MB body limit); the server checks the JPEG/WebP signature and needs no image library. Images are public at `/api/media/:id` and `/api/media/:id/thumb` with an immutable one-year cache: replacing a photo creates a new id. Images no photo uses are removed on gallery changes once they are an hour old (`removeUnusedMedia`). A database created before the gallery gets the initial photos once (`site_settings.gallery_seeded`).

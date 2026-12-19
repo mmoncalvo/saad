@@ -77,3 +77,28 @@ export class SocialLink extends Model {
   @Column({ type: DataType.STRING, allowNull: false }) url!: string;
   @Column({ type: DataType.INTEGER, allowNull: false, defaultValue: 0 }) sortOrder!: number;
 }
+
+/** Imagen subida desde el panel, guardada en la base (en Render el disco no persiste): original reducido y miniatura. */
+@Table({ tableName: 'media', updatedAt: false })
+export class Media extends Model {
+  @PrimaryKey @Column({ type: DataType.STRING, defaultValue: id }) id!: string;
+  @Column({ type: DataType.STRING, allowNull: false }) mime!: string;
+  @Column({ type: DataType.BLOB, allowNull: false }) data!: Buffer;
+  @Column({ type: DataType.STRING, allowNull: false }) thumbMime!: string;
+  @Column({ type: DataType.BLOB, allowNull: false }) thumb!: Buffer;
+  @Column({ type: DataType.INTEGER, allowNull: false }) width!: number;
+  @Column({ type: DataType.INTEGER, allowNull: false }) height!: number;
+}
+
+@Table({ tableName: 'gallery_photos' })
+export class GalleryPhoto extends Model {
+  @PrimaryKey @Column({ type: DataType.STRING, defaultValue: id }) id!: string;
+  /** Media con la foto. */
+  @Column({ type: DataType.STRING, allowNull: false }) imageId!: string;
+  @Column({ type: DataType.TEXT, allowNull: false }) caption!: string;
+  /** AAAA-MM-DD; null = fecha a confirmar. */
+  @Column(DataType.DATEONLY) date!: string | null;
+  /** Qué se ve en la foto, para lectores de pantalla; vacío = se usa la leyenda. */
+  @Column({ type: DataType.STRING(500), allowNull: false, defaultValue: '' }) alt!: string;
+  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false }) pending!: boolean;
+}

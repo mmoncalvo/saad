@@ -3,8 +3,9 @@
 /**
  * markdown: texto largo con formato (subtítulos, listas, enlaces).
  * year: selector de año · yearRange: selectores Desde/Hasta, guardados como "2012–2017" (o "2026" si es un solo año).
+ * image: foto que se sube desde el formulario; se guarda el id de la imagen.
  */
-export type FieldType = 'text' | 'textarea' | 'markdown' | 'year' | 'yearRange' | 'date' | 'email' | 'url' | 'password' | 'checkbox';
+export type FieldType = 'image' | 'text' | 'textarea' | 'markdown' | 'year' | 'yearRange' | 'date' | 'email' | 'url' | 'password' | 'checkbox';
 
 export type FieldConfig = {
   name: string;
@@ -17,7 +18,7 @@ export type FieldConfig = {
   wide?: boolean;
 };
 
-export const entityKinds = ['events', 'periods', 'history', 'authorities', 'projects', 'links', 'socials'] as const;
+export const entityKinds = ['events', 'periods', 'history', 'authorities', 'projects', 'gallery', 'links', 'socials'] as const;
 export type EntityKind = (typeof entityKinds)[number];
 
 const pendingField: FieldConfig = {
@@ -126,6 +127,27 @@ export const entityConfig: Record<
         type: 'markdown',
         wide: true,
         help: 'Con texto, el proyecto tiene página propia ("Leer más").',
+      },
+      pendingField,
+    ],
+  },
+  gallery: {
+    empty: 'Todavía no hay fotos en la galería.',
+    singular: 'foto',
+    feminine: true,
+    plural: 'Galería',
+    sortable: false,
+    titleField: 'caption',
+    fields: [
+      { name: 'imageId', label: 'Foto', type: 'image', required: true, wide: true },
+      { name: 'caption', label: 'Leyenda', type: 'textarea', required: true, wide: true, help: 'Qué pasó, dónde y quiénes: se muestra al ampliar la foto.' },
+      { name: 'date', label: 'Fecha', type: 'date', help: 'Vacío = a confirmar. Las fotos se ordenan de la más nueva a la más vieja.' },
+      {
+        name: 'alt',
+        label: 'Descripción de la imagen',
+        type: 'textarea',
+        wide: true,
+        help: 'Opcional: qué se ve en la foto, para quien usa lector de pantalla. Vacío = se usa la leyenda.',
       },
       pendingField,
     ],

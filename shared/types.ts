@@ -61,6 +61,27 @@ export interface AuthorityItem {
   pending: boolean;
 }
 
+/** Foto de la galería. Las imágenes se sirven desde /api/media/<id> (y /thumb, la miniatura). */
+export interface GalleryItem {
+  id: string;
+  imageId: string;
+  caption: string;
+  /** AAAA-MM-DD, o null mientras la fecha esté a confirmar. */
+  date: string | null;
+  alt: string;
+  pending: boolean;
+  /** Tamaño de la foto, para reservar su lugar antes de que cargue. */
+  width: number;
+  height: number;
+}
+
+/** Respuesta al subir una imagen desde el panel. */
+export interface UploadedMedia {
+  id: string;
+  width: number;
+  height: number;
+}
+
 /** Enlace a un proyecto asociado o a una entidad relacionada. */
 export interface LinkItem {
   id: string;
@@ -84,6 +105,7 @@ export interface SiteContent {
   projects: ProjectItem[];
   links: LinkItem[];
   authorities: AuthorityItem[];
+  gallery: GalleryItem[];
   contact: { email: string; phone: string; address: string; socials: SocialItem[]; pending: boolean };
 }
 
@@ -115,7 +137,7 @@ export interface UserUpdateResult {
 }
 
 export interface Overview {
-  sections: { kind: 'events' | 'periods' | 'history' | 'authorities' | 'projects'; total: number; pending: number }[];
+  sections: { kind: 'events' | 'periods' | 'history' | 'authorities' | 'projects' | 'gallery'; total: number; pending: number }[];
   /** El usuario de la sesión sigue con la contraseña inicial "admin". */
   defaultPassword: boolean;
 }

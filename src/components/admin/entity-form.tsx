@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { selectableYears, type FieldConfig } from "@shared/entities";
 import type { ZodType } from "zod";
+import { ImageField } from "./image-field";
 
 // Ayuda de Markdown bajo los campos de texto largo: sintaxis y qué produce, una por línea.
 const markdownHints: [string, string][] = [
@@ -241,7 +242,9 @@ export function EntityForm({
                 </span>
               )}
             </FieldLabel>
-            {field.type === "year" ? (
+            {field.type === "image" ? (
+              <ImageField id={id} name={field.name} value={common.defaultValue} invalid={Boolean(error)} onCommit={commit} />
+            ) : field.type === "year" ? (
               <YearCombobox
                 id={id}
                 name={field.name}

@@ -25,4 +25,6 @@ El sitio queda en http://localhost:3000 (o el `PORT` del `.env`) y el panel en `
 
 ## Formato de los textos
 
+Las fotos de la galería se suben desde el panel (Galería → Agregar): el navegador las reduce a 1600 px antes de enviarlas y se guardan en la base de datos.
+
 Los textos largos (historia y páginas de proyectos) admiten formato Markdown: `## Subtítulo`, `**negrita**`, `- lista`, `1. lista`, `[texto](https://…)`.

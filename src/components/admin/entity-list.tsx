@@ -1,6 +1,6 @@
 import { useState, useTransition } from "react";
 import { api } from "@/api";
-import { ArrowDown, ArrowUp, CalendarDays, Globe, History, Link2, ListOrdered, MoreHorizontal, Pencil, Plus, Telescope, Trash2, UsersRound } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, Globe, History, Images, Link2, ListOrdered, MoreHorizontal, Pencil, Plus, Telescope, Trash2, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { entityConfig, type EntityKind } from "@shared/entities";
 import { entitySchemas } from "@shared/schemas";
 import { cn } from "@/lib/utils";
+import { mediaUrl } from "@/lib/media";
 import { ConfirmDelete } from "./confirm-delete";
 import { EntityForm, type FormPayload, type FormValues } from "./entity-form";
 
@@ -28,6 +29,7 @@ const icons = {
   history: History,
   authorities: UsersRound,
   projects: Telescope,
+  gallery: Images,
   links: Link2,
   socials: Globe,
 };
@@ -52,6 +54,8 @@ function subtitle(kind: EntityKind, item: Item) {
       return [text(item.group), text(item.role)].filter(Boolean).join(" · ");
     case "projects":
       return text(item.summary);
+    case "gallery":
+      return item.date ? longDateFormat.format(new Date(`${item.date}T00:00:00Z`)) : "Fecha a confirmar";
     case "links":
       return [text(item.group), text(item.url)].join(" · ");
     case "socials":
@@ -83,6 +87,9 @@ function Leading({ kind, item }: { kind: EntityKind; item: Item }) {
         {text(kind === "history" ? item.year : item.period)}
       </span>
     );
+  }
+  if (kind === "gallery" && item.imageId) {
+    return <img src={mediaUrl(String(item.imageId), "thumb")} alt="" loading="lazy" className="h-11 w-16 shrink-0 rounded-lg border object-cover" />;
   }
   const Icon = icons[kind];
   // El ícono es decorativo: en pantallas angostas se oculta para dar lugar al texto.

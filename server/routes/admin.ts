@@ -12,6 +12,7 @@ import { config } from '../config.js';
 import { currentUser, requireAuth, signToken } from '../middleware/requireAuth.js';
 import { SiteSettings, User } from '../models/index.js';
 import { entityModel, entityOrder, getSettings, listEntity, uniqueProjectSlug } from '../services/content.js';
+import { assertMediaExists, removeUnusedMedia, saveMedia, uploadSchema } from '../services/media.js';
 import { emitContentChanged } from '../services/realtime.js';
 import { ok } from '../services/response.js';
 import { DEFAULT_PASSWORD } from '../services/seed.js';
@@ -29,7 +30,7 @@ const kindParam = (value: string): EntityKind => {
 // ---------- Resumen ----------
 
 adminRoutes.get('/overview', asyncHandler(async (req, res) => {
-  const kinds = ['events', 'periods', 'history', 'authorities', 'projects'] as const;
+  const kinds = ['events', 'periods', 'history', 'authorities', 'projects', 'gallery'] as const;
   const sections = await Promise.all(
     kinds.map(async (kind) => {
       const Entity = entityModel(kind);
@@ -68,6 +69,7 @@ adminRoutes.post('/entities/:kind', asyncHandler(async (req, res) => {
   const kind = kindParam(req.params.kind);
   const values: Record<string, unknown> = entitySchemas[kind].parse(req.body);
   if (kind === 'projects') values.slug = await uniqueProjectSlug(String(values.slug || values.title));
+  if (kind === 'gallery') await assertMediaExists(String(values.imageId));
   const Entity = entityModel(kind);
   // Lo nuevo de un listado ordenado va al final.
   if (entityConfig[kind].sortable) values.sortOrder = ((await Entity.max<number, InstanceType<typeof Entity>>('sortOrder')) ?? 0) + 1;
@@ -80,8 +82,10 @@ adminRoutes.put('/entities/:kind/:id', asyncHandler(async (req, res) => {
   const kind = kindParam(req.params.kind);
   const values: Record<string, unknown> = entitySchemas[kind].parse(req.body);
   if (kind === 'projects') values.slug = await uniqueProjectSlug(String(values.slug || values.title), req.params.id);
+  if (kind === 'gallery') await assertMediaExists(String(values.imageId));
   const [count] = await entityModel(kind).update(values, { where: { id: req.params.id } });
   if (count === 0) throw new HttpError(404, 'El elemento ya no existe.');
+  if (kind === 'gallery') await removeUnusedMedia();
   emitContentChanged();
   ok(res, { id: req.params.id });
 }));
@@ -89,6 +93,7 @@ adminRoutes.put('/entities/:kind/:id', asyncHandler(async (req, res) => {
 adminRoutes.delete('/entities/:kind/:id', asyncHandler(async (req, res) => {
   const kind = kindParam(req.params.kind);
   await entityModel(kind).destroy({ where: { id: req.params.id } });
+  if (kind === 'gallery') await removeUnusedMedia();
   emitContentChanged();
   ok(res, null);
 }));
@@ -111,6 +116,13 @@ adminRoutes.post('/entities/:kind/:id/move', asyncHandler(async (req, res) => {
   });
   emitContentChanged();
   ok(res, { moved: true });
+}));
+
+// ---------- Imágenes ----------
+
+// Sube una foto (ya reducida por el navegador). Queda sin usar hasta que se guarda el formulario.
+adminRoutes.post('/media', asyncHandler(async (req, res) => {
+  ok(res, await saveMedia(uploadSchema.parse(req.body)), 201);
 }));
 
 // ---------- Usuarios ----------

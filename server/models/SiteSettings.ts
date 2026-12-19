@@ -13,4 +13,6 @@ export class SiteSettings extends Model {
   @Column({ type: DataType.STRING, allowNull: false, defaultValue: '' }) contactEmail!: string;
   @Column({ type: DataType.STRING, allowNull: false, defaultValue: '' }) contactPhone!: string;
   @Column({ type: DataType.TEXT, allowNull: false, defaultValue: '' }) contactAddress!: string;
+  /** Ya se cargaron las fotos iniciales de la galería (una base anterior a la galería las recibe una vez). */
+  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false }) gallerySeeded!: boolean;
 }

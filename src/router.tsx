@@ -41,6 +41,7 @@ export const router = createBrowserRouter(
       >
         <Route index element={<Home />} />
         <Route path="proyectos/:slug" lazy={() => import('@/pages/Project').then((m) => ({ Component: m.default }))} />
+        <Route path="galeria" lazy={() => import('@/pages/Gallery').then((m) => ({ Component: m.default }))} />
       </Route>
       <Route path="admin" element={<AdminRoot />}>
         <Route path="login" element={<Login />} />
@@ -66,6 +67,10 @@ export const router = createBrowserRouter(
           <Route
             path="proyectos"
             element={<EntityPage key="projects" kind="projects" title="Proyectos" description="Tarjetas de la sección Proyectos; con texto completo tienen página propia." />}
+          />
+          <Route
+            path="galeria"
+            element={<EntityPage key="gallery" kind="gallery" title="Galería" description="Fotos de la sección Galería, de la más nueva a la más vieja; la portada muestra las seis primeras." />}
           />
           <Route
             path="enlaces"

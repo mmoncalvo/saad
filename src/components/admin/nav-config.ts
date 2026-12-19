@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   History,
+  Images,
   Link2,
   ListOrdered,
   LayoutDashboard,
@@ -38,6 +39,7 @@ export const adminNav: { label: string; links: AdminLink[] }[] = [
       { href: "/admin/historia", label: "Historia", icon: History, kind: "history" },
       { href: "/admin/autoridades", label: "Autoridades", icon: UsersRound, kind: "authorities" },
       { href: "/admin/proyectos", label: "Proyectos", icon: Telescope, kind: "projects" },
+      { href: "/admin/galeria", label: "Galería", icon: Images, kind: "gallery" },
       { href: "/admin/enlaces", label: "Enlaces", icon: Link2 },
       { href: "/admin/contacto", label: "Contacto y redes", icon: Mail },
     ],

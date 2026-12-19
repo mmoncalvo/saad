@@ -7,6 +7,7 @@ import { TimelineSection } from '@/components/sections/timeline-section';
 import { ProjectsSection } from '@/components/sections/projects-section';
 import { AuthoritiesSection } from '@/components/sections/authorities-section';
 import { ContactSection } from '@/components/sections/contact-section';
+import { GallerySection } from '@/components/sections/gallery-section';
 
 // Todo el sitio es una página. El contenido llega del loader de la ruta (ver router.tsx).
 export default function Home() {
@@ -25,6 +26,7 @@ export default function Home() {
       <TimelineSection about={content.about} />
       <AuthoritiesSection authorities={content.authorities} />
       <ProjectsSection projects={content.projects} links={content.links} />
+      <GallerySection photos={content.gallery} />
       <ContactSection contact={content.contact} />
     </main>
   );

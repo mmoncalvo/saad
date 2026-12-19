@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarDays, History, KeyRound, ListOrdered, Mail, Settings2, Telescope, TriangleAlert, UsersRound } from "lucide-react";
+import { ArrowRight, CalendarDays, History, Images, KeyRound, ListOrdered, Mail, Settings2, Telescope, TriangleAlert, UsersRound } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
@@ -18,6 +18,7 @@ const sections = {
   history: { href: "/admin/historia", icon: History },
   authorities: { href: "/admin/autoridades", icon: UsersRound },
   projects: { href: "/admin/proyectos", icon: Telescope },
+  gallery: { href: "/admin/galeria", icon: Images },
 } as const;
 
 export default function Overview() {
