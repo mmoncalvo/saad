@@ -9,6 +9,16 @@ beforeEach(resetDb);
 const webp = fs.readFileSync(new URL('../server/seed-media/gallery/2021-bolidos.thumb.webp', import.meta.url));
 const webpUrl = `data:image/webp;base64,${webp.toString('base64')}`;
 
+/** Status de la respuesta, o 'closed' si el servidor respondió y cortó sin leer el cuerpo (lo que se busca con uno grande). */
+async function statusOf(req: PromiseLike<{ status: number }>) {
+  try {
+    return (await req).status;
+  } catch (err) {
+    if (['EPIPE', 'ECONNRESET'].includes((err as NodeJS.ErrnoException).code ?? '')) return 'closed';
+    throw err;
+  }
+}
+
 type Photo = { id: string; imageId: string; date: string | null; caption: string; pending: boolean; width: number; height: number };
 
 async function upload(token: string) {
@@ -49,6 +59,10 @@ describe('gallery', () => {
   it('accepts only real JPEG or WebP uploads, with a session', async () => {
     const body = { image: webpUrl, thumb: webpUrl, width: 800, height: 450 };
     expect((await request(app).post('/api/admin/media').send(body)).status).toBe(401);
+    // Sin sesión, un cuerpo grande se rechaza por la sesión, antes de leerlo.
+    const big = { ...body, image: `data:image/webp;base64,${'A'.repeat(6 * 1024 * 1024)}` };
+    expect([401, 'closed']).toContain(await statusOf(request(app).post('/api/admin/media').send(big)));
+    expect([401, 'closed']).toContain(await statusOf(request(app).post('/api/ADMIN/media/').send(big)));
     const token = await login();
     const fake = `data:image/jpeg;base64,${Buffer.from('<svg onload=alert(1)>').toString('base64')}`;
     const rejected = await request(app).post('/api/admin/media').set(auth(token)).send({ ...body, image: fake });
@@ -56,6 +70,15 @@ describe('gallery', () => {
     const png = await request(app).post('/api/admin/media').set(auth(token)).send({ ...body, image: 'data:image/png;base64,iVBORw0KGgo=' });
     expect(png.status).toBe(400);
     expect(await upload(token)).toBeTruthy();
+    // Con sesión, el límite es 8 MB: un cuerpo de 6 MB se lee y lo frena el tope de la imagen (4 MB decodificada).
+    const large = await request(app).post('/api/admin/media').set(auth(token)).send(big);
+    expect(large.status).toBe(413);
+    expect(large.body.error).toBe('La imagen es demasiado grande.');
+    // Más de 8 MB, o más de 100 kB en cualquier otra ruta, no se lee.
+    const huge = request(app).post('/api/admin/media').set(auth(token)).send({ ...body, image: `data:image/webp;base64,${'A'.repeat(9 * 1024 * 1024)}` });
+    expect([413, 'closed']).toContain(await statusOf(huge));
+    const elsewhere = await request(app).put('/api/admin/settings').set(auth(token)).send({ name: 'x'.repeat(200_000), shortName: 'SAAD' });
+    expect(elsewhere.status).toBe(413);
   });
 
   it('adds a photo only with an uploaded image and removes replaced images', async () => {

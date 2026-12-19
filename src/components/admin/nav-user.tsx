@@ -15,7 +15,7 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/c
 
 export function NavUser({ username }: { username: string }) {
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { logOut } = useAuth();
   const { isMobile } = useSidebar();
   const initials = username.slice(0, 2).toUpperCase();
 
@@ -51,9 +51,9 @@ export function NavUser({ username }: { username: string }) {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
-              onClick={() => {
+              onClick={async () => {
                 // Sin sesión, la ruta protegida lleva al ingreso.
-                signOut();
+                await logOut();
                 navigate("/admin/login", { replace: true });
               }}
             >

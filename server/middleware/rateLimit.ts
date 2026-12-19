@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { securityLog } from '../services/securityLog.js';
 
 interface RateLimitOptions {
   windowMs: number;
@@ -6,39 +7,46 @@ interface RateLimitOptions {
   message: string;
   /** Qué se cuenta junto. Por defecto, la IP del cliente. */
   key?: (req: Request) => string;
-  /** Cuenta solo las peticiones que terminan en error (4xx/5xx), así quien acierta nunca queda frenado. */
+  /**
+   * Descuenta las peticiones que salen bien, así quien acierta no gasta intentos. Se cuentan igual al llegar:
+   * si se contaran al terminar, muchas peticiones simultáneas pasarían todas antes de que el contador suba.
+   */
   failuresOnly?: boolean;
+  /** Nombre para el registro de seguridad cuando se frena a alguien. */
+  name?: string;
 }
 
 /** Límite simple en memoria (por IP por defecto). Alcanza para un solo proceso. */
-export function rateLimit({ windowMs, max, message, key = (req) => req.ip ?? 'unknown', failuresOnly = false }: RateLimitOptions) {
+export function rateLimit({ windowMs, max, message, key = (req) => req.ip ?? 'unknown', failuresOnly = false, name = 'rate-limit' }: RateLimitOptions) {
   const hits = new Map<string, { count: number; resetAt: number }>();
-
-  const count = (id: string, now: number) => {
-    const entry = hits.get(id);
-    if (!entry || entry.resetAt < now) hits.set(id, { count: 1, resetAt: now + windowMs });
-    else entry.count += 1;
-  };
+  let lastSweep = 0;
 
   return (req: Request, res: Response, next: NextFunction) => {
     const now = Date.now();
-    // Cada tanto se borran las entradas vencidas, para que el mapa no crezca sin límite.
-    if (hits.size > 10_000) for (const [id, entry] of hits) if (entry.resetAt < now) hits.delete(id);
-
-    const id = key(req);
-    const entry = hits.get(id);
-    const current = entry && entry.resetAt >= now ? entry.count : 0;
-
-    if (failuresOnly) {
-      if (current >= max) return res.status(429).json({ success: false, error: message });
-      res.on('finish', () => {
-        if (res.statusCode >= 400) count(id, Date.now());
-      });
-      return next();
+    // Cada tanto (como mucho una vez por minuto) se borran las entradas vencidas, para que el mapa no crezca sin límite.
+    if (hits.size > 10_000 && now - lastSweep > 60_000) {
+      lastSweep = now;
+      for (const [id, entry] of hits) if (entry.resetAt < now) hits.delete(id);
     }
 
-    count(id, now);
-    if (current + 1 > max) return res.status(429).json({ success: false, error: message });
+    const id = key(req);
+    let entry = hits.get(id);
+    if (!entry || entry.resetAt < now) {
+      entry = { count: 0, resetAt: now + windowMs };
+      hits.set(id, entry);
+    }
+    if (entry.count >= max) {
+      securityLog('rate_limited', { limit: name, ip: req.ip, path: req.originalUrl });
+      return res.status(429).json({ success: false, error: message });
+    }
+
+    entry.count += 1;
+    if (failuresOnly) {
+      const counted = entry;
+      res.on('finish', () => {
+        if (res.statusCode < 400 && counted.count > 0) counted.count -= 1;
+      });
+    }
     next();
   };
 }

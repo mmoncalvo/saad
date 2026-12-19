@@ -7,6 +7,10 @@ import { apiRoutes } from './routes/index.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { permissionsPolicy, securityHeaders } from './middleware/security.js';
 
+/** POST /api/admin/media, como lo resuelve el router de Express (sin distinguir mayúsculas ni la barra final). */
+export const MEDIA_UPLOAD_PATH = /^\/api\/admin\/media\/?$/i;
+const isMediaUpload = (req: express.Request) => req.method === 'POST' && MEDIA_UPLOAD_PATH.test(req.path);
+
 /** Arma la app de Express con la API. server.ts agrega Vite o los archivos estáticos. */
 export function createApp({ scriptHashes = [] as string[] } = {}) {
   const app = express();
@@ -19,9 +23,10 @@ export function createApp({ scriptHashes = [] as string[] } = {}) {
   // Solo se registran las peticiones a la API (no los archivos que sirve Vite).
   if (!config.isTest) app.use(morgan('dev', { skip: (req) => !req.originalUrl.startsWith('/api') }));
   app.use('/api', cors({ origin: config.isProduction ? config.corsOrigins : true }));
-  // Las fotos del panel llegan ya reducidas, en base64: es la única ruta con un límite mayor.
-  app.use('/api/admin/media', express.json({ limit: '8mb' }));
-  app.use(express.json({ limit: '100kb' }));
+  // Las fotos del panel (hasta 8 MB en base64) se leen recién después de comprobar la sesión, en su propia ruta
+  // (server/routes/admin.ts): así nadie puede hacer que el servidor lea cuerpos grandes sin estar autenticado.
+  const json = express.json({ limit: '100kb' });
+  app.use((req, res, next) => (isMediaUpload(req) ? next() : json(req, res, next)));
   app.use('/api', apiRoutes);
   app.use('/api', notFound);
   app.use('/api', errorHandler);

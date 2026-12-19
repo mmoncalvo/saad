@@ -17,8 +17,9 @@ export const sequelize =
         logging: false,
         models,
         define: { underscored: true },
-        // Las conexiones externas de Render necesitan TLS; las internas no.
-        dialectOptions: db.ssl ? { ssl: { require: true, rejectUnauthorized: false } } : {},
+        // Las conexiones externas de Render necesitan TLS; las internas no. El certificado siempre se verifica
+        // (DATABASE_SSL_CA para una autoridad propia), así nadie en el camino puede hacerse pasar por la base.
+        dialectOptions: db.ssl ? { ssl: { require: true, rejectUnauthorized: true, ...(db.sslCa && { ca: db.sslCa }) } } : {},
       })
     : new Sequelize({ dialect: 'sqlite', storage: db.storage, logging: false, models, define: { underscored: true } });
 

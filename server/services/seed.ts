@@ -1,8 +1,10 @@
-// Carga el contenido inicial (ver initialContent.ts) y el usuario admin/admin.
+// Carga el contenido inicial (ver initialContent.ts) y el usuario admin: con contraseña admin en desarrollo,
+// y con ADMIN_PASSWORD en producción (nunca una contraseña conocida en un sitio público).
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
+import { config } from '../config.js';
 import { Authority, Event, GalleryPhoto, HistoryEntry, Link, Media, Period, Project, SiteSettings, User } from '../models/index.js';
 import {
   initialAuthorities,
@@ -16,6 +18,7 @@ import {
 } from './initialContent.js';
 
 export const DEFAULT_USERNAME = 'admin';
+/** Contraseña de desarrollo. El panel avisa si un usuario la sigue usando. */
 export const DEFAULT_PASSWORD = 'admin';
 
 /** Numera los elementos en el orden en que vienen. */
@@ -37,7 +40,10 @@ async function seedGallery() {
 }
 
 export async function seedContent() {
-  await User.create({ username: DEFAULT_USERNAME, passwordHash: await bcrypt.hash(DEFAULT_PASSWORD, 12) });
+  if (!config.adminPassword) {
+    throw new Error('[seed] Missing ADMIN_PASSWORD in production: set it to create the first user (admin) of an empty database');
+  }
+  await User.create({ username: DEFAULT_USERNAME, passwordHash: await bcrypt.hash(config.adminPassword, 12) });
   await SiteSettings.create({ id: 1, ...initialSettings });
   await Event.bulkCreate(initialEvents);
   await Period.bulkCreate(ordered(initialPeriods));
@@ -57,5 +63,5 @@ export async function seedIfEmpty() {
     return;
   }
   await seedContent();
-  console.log(`[seed] Empty database: initial content loaded. User: ${DEFAULT_USERNAME} / ${DEFAULT_PASSWORD}`);
+  console.log(`[seed] Empty database: initial content loaded. User: ${DEFAULT_USERNAME}${config.isProduction ? ' (password from ADMIN_PASSWORD)' : ` / ${config.adminPassword}`}`);
 }

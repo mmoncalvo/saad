@@ -10,7 +10,7 @@ cp .env.example .env
 npm run dev
 ```
 
-El sitio queda en http://localhost:3000 (o el `PORT` del `.env`) y el panel en `/admin`. La primera vez se crea la base con el contenido inicial y el usuario `admin` / `admin`: cambiá la contraseña desde **Usuarios** (abrí tu usuario) antes de publicar.
+El sitio queda en http://localhost:3000 (o el `PORT` del `.env`) y el panel en `/admin`. La primera vez se crea la base con el contenido inicial y el usuario `admin` / `admin` (solo en desarrollo; el servidor escucha únicamente en esta computadora, salvo `HOST=0.0.0.0`). En producción una base vacía crea `admin` con la contraseña de `ADMIN_PASSWORD`, que es obligatoria: sin ella no arranca.
 
 ## Comandos
 

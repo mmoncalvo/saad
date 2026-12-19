@@ -26,10 +26,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
-// Para la propia contraseña también se pide la actual (el servidor lo vuelve a comprobar).
+// Para cambiar una contraseña o agregar un usuario se pide la de quien edita (el servidor lo vuelve a comprobar).
 const ownUserSchema = userUpdateSchema.refine((d) => !d.password || d.currentPassword, {
   path: ["currentPassword"],
   message: "Obligatoria para cambiar tu contraseña",
+});
+const otherUserSchema = userUpdateSchema.refine((d) => !d.password || d.currentPassword, {
+  path: ["currentPassword"],
+  message: "Ingresá tu contraseña para confirmar",
+});
+const createUserSchema = newUserSchema.refine((d) => d.currentPassword, {
+  path: ["currentPassword"],
+  message: "Ingresá tu contraseña para confirmar",
 });
 
 const dateFormat = new Intl.DateTimeFormat("es-UY", { dateStyle: "medium", timeZone: "America/Montevideo" });
@@ -193,7 +201,7 @@ export default function Users() {
             key={sheetOpen ? (editing.mode === "new" ? "new" : editing.user.id) : "closed"}
             idPrefix={`user-${editing.mode === "new" ? "new" : editing.user.id}`}
             fields={editing.mode === "new" ? newUserFields : userEditFields(isSelf)}
-            schema={editing.mode === "new" ? newUserSchema : isSelf ? ownUserSchema : userUpdateSchema}
+            schema={editing.mode === "new" ? createUserSchema : isSelf ? ownUserSchema : otherUserSchema}
             values={editing.mode === "edit" ? { username: editing.user.username } : undefined}
             action={save}
             submitLabel={editing.mode === "new" ? "Agregar" : "Guardar cambios"}

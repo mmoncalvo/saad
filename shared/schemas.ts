@@ -102,6 +102,12 @@ const username = z
   .min(3, 'Mínimo 3 caracteres')
   .max(40, 'Máximo 40 caracteres')
   .regex(/^[a-z0-9._-]+$/, 'Solo minúsculas, números, punto o guiones');
+// bcrypt usa solo los primeros 72 bytes: más largo, lo que sobra no cuenta.
+const newPassword = z
+  .string()
+  .min(8, 'Mínimo 8 caracteres')
+  .refine((v) => new TextEncoder().encode(v).length <= 72, 'Máximo 72 caracteres (menos con tildes o emojis)');
+
 const matchingPasswords = {
   path: ['confirmPassword'],
   message: 'No coincide con la contraseña',
@@ -110,21 +116,19 @@ const matchingPasswords = {
 export const newUserSchema = z
   .object({
     username,
-    password: z.string().min(8, 'Mínimo 8 caracteres').max(200),
+    password: newPassword,
     confirmPassword: z.string(),
+    /** Contraseña de quien crea el usuario, para confirmar. */
+    currentPassword: z.string().default(''),
   })
   .refine((d) => d.password === d.confirmPassword, matchingPasswords);
 
-/** Edición de un usuario: contraseña vacía = no se cambia. La actual solo se pide al cambiar la propia. */
+/** Edición de un usuario: contraseña vacía = no se cambia. Para cambiarla se pide la de quien edita (currentPassword). */
 export const userUpdateSchema = z
   .object({
     username,
     currentPassword: z.string().default(''),
-    password: z
-      .string()
-      .max(200)
-      .refine((v) => v === '' || v.length >= 8, 'Mínimo 8 caracteres')
-      .default(''),
+    password: z.union([z.literal(''), newPassword]).default(''),
     confirmPassword: z.string().default(''),
   })
   .refine((d) => d.password === d.confirmPassword, matchingPasswords);

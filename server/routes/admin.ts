@@ -1,5 +1,5 @@
 // API del panel: todas las rutas exigen sesión. Cada cambio de contenido se avisa a las páginas abiertas.
-import { Router } from 'express';
+import express, { Router, type Request } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { entityConfig, entityKinds, type EntityKind } from '../../shared/entities.js';
@@ -15,6 +15,7 @@ import { entityModel, entityOrder, getSettings, listEntity, uniqueProjectSlug } 
 import { assertMediaExists, removeUnusedMedia, saveMedia, uploadSchema } from '../services/media.js';
 import { emitContentChanged } from '../services/realtime.js';
 import { ok } from '../services/response.js';
+import { securityLog } from '../services/securityLog.js';
 import { DEFAULT_PASSWORD } from '../services/seed.js';
 import { loginMessage, userData } from './auth.js';
 
@@ -121,8 +122,20 @@ adminRoutes.post('/entities/:kind/:id/move', asyncHandler(async (req, res) => {
 // ---------- Imágenes ----------
 
 // Sube una foto (ya reducida por el navegador). Queda sin usar hasta que se guarda el formulario.
-adminRoutes.post('/media', asyncHandler(async (req, res) => {
-  ok(res, await saveMedia(uploadSchema.parse(req.body)), 201);
+// El cuerpo grande se lee recién acá, con la sesión ya comprobada (ver server/app.ts). Cada subida limpia
+// las imágenes huérfanas viejas, y hay un tope por usuario, así nadie puede llenar la base subiendo sin guardar.
+const uploadLimit = rateLimit({
+  name: 'media-upload',
+  windowMs: 60 * 60 * 1000,
+  max: config.uploadRateLimit,
+  message: 'Subiste demasiadas fotos seguidas. Probá de nuevo en un rato.',
+  key: (req) => `upload:${currentUser(req).id}`,
+});
+
+adminRoutes.post('/media', uploadLimit, express.json({ limit: '8mb' }), asyncHandler(async (req, res) => {
+  const media = await saveMedia(uploadSchema.parse(req.body));
+  await removeUnusedMedia();
+  ok(res, media, 201);
 }));
 
 // ---------- Usuarios ----------
@@ -132,34 +145,48 @@ adminRoutes.get('/users', asyncHandler(async (_req, res) => {
   ok(res, users.map(userData));
 }));
 
-adminRoutes.post('/users', asyncHandler(async (req, res) => {
-  const { username, password } = newUserSchema.parse(req.body);
+// Crear usuarios y cambiar contraseñas (la propia o la de otro) piden la contraseña de quien edita:
+// una sesión robada no alcanza para dejar afuera a los demás ni para sumar un usuario propio.
+const passwordLimit = rateLimit({ name: 'reauth', windowMs: 15 * 60 * 1000, max: config.passwordRateLimit, message: loginMessage, failuresOnly: true });
+
+async function confirmEditorPassword(req: Request, currentPassword: string, missingMessage: string) {
+  const editor = await User.unscoped().findByPk(currentUser(req).id);
+  if (editor && currentPassword && (await bcrypt.compare(currentPassword, editor.passwordHash))) return;
+  if (currentPassword) securityLog('reauth_failed', { userId: currentUser(req).id, ip: req.ip, path: req.originalUrl });
+  throw new HttpError(400, 'Revisá los campos marcados.', { currentPassword: currentPassword ? 'Incorrecta' : missingMessage });
+}
+
+adminRoutes.post('/users', passwordLimit, asyncHandler(async (req, res) => {
+  const { username, password, currentPassword } = newUserSchema.parse(req.body);
+  await confirmEditorPassword(req, currentPassword, 'Ingresá tu contraseña para confirmar');
   if (await User.findOne({ where: { username } })) throw new HttpError(409, 'Ese usuario ya existe.', { username: 'Ya existe' });
   const user = await User.create({ username, passwordHash: await bcrypt.hash(password, 12) });
+  securityLog('user_created', { by: currentUser(req).id, userId: user.id, username: user.username, ip: req.ip });
   ok(res, userData(user), 201);
 }));
 
-// Al cambiar la contraseña se cierran todas las sesiones de ese usuario. Para la propia se pide la actual
-// (una sesión robada no puede dejar afuera a su dueño) y la sesión de quien edita sigue con un token nuevo.
-const passwordLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: config.passwordRateLimit, message: loginMessage, failuresOnly: true });
-
+// Al cambiar la contraseña se cierran todas las sesiones de ese usuario; la de quien edita su propia
+// contraseña sigue con un token nuevo.
 adminRoutes.put('/users/:id', passwordLimit, asyncHandler(async (req, res) => {
   const { username, currentPassword, password } = userUpdateSchema.parse(req.body);
   const user = await User.unscoped().findByPk(req.params.id);
   if (!user) throw new HttpError(404, 'El usuario ya no existe.');
   const isSelf = user.id === currentUser(req).id;
 
-  if (password && isSelf && !(await bcrypt.compare(currentPassword, user.passwordHash))) {
-    throw new HttpError(400, 'Revisá los campos marcados.', { currentPassword: currentPassword ? 'Incorrecta' : 'Obligatoria para cambiar tu contraseña' });
+  if (password) {
+    await confirmEditorPassword(req, currentPassword, isSelf ? 'Obligatoria para cambiar tu contraseña' : 'Ingresá tu contraseña para confirmar');
   }
   if (username !== user.username && (await User.findOne({ where: { username } }))) {
     throw new HttpError(409, 'Ese usuario ya existe.', { username: 'Ya existe' });
   }
 
+  const previousUsername = user.username;
   await user.update({
     username,
     ...(password && { passwordHash: await bcrypt.hash(password, 12), tokenVersion: user.tokenVersion + 1 }),
   });
+  if (password) securityLog('user_password_changed', { by: currentUser(req).id, userId: user.id, username: user.username, ip: req.ip });
+  if (username !== previousUsername) securityLog('user_updated', { by: currentUser(req).id, userId: user.id, from: previousUsername, to: username, ip: req.ip });
   ok(res, {
     user: userData(user),
     passwordChanged: !!password,
@@ -169,8 +196,13 @@ adminRoutes.put('/users/:id', passwordLimit, asyncHandler(async (req, res) => {
 
 adminRoutes.delete('/users/:id', asyncHandler(async (req, res) => {
   if (req.params.id === currentUser(req).id) throw new HttpError(400, 'No podés eliminar tu propio usuario.');
-  if ((await User.count()) <= 1) throw new HttpError(400, 'Tiene que quedar al menos un usuario.');
-  await User.destroy({ where: { id: req.params.id } });
+  // Contar y borrar en una transacción: dos bajas simultáneas no pueden dejar el panel sin usuarios.
+  const deleted = await sequelize.transaction(async (transaction) => {
+    const users = await User.findAll({ attributes: ['id'], transaction, lock: transaction.LOCK.UPDATE });
+    if (users.length <= 1) throw new HttpError(400, 'Tiene que quedar al menos un usuario.');
+    return User.destroy({ where: { id: req.params.id }, transaction });
+  });
+  if (deleted) securityLog('user_deleted', { by: currentUser(req).id, userId: req.params.id, ip: req.ip });
   ok(res, null);
 }));
 

@@ -205,26 +205,30 @@ const usernameField: FieldConfig = {
 
 export const newUserFields: FieldConfig[] = [
   usernameField,
-  { name: 'password', label: 'Contraseña', type: 'password', required: true, help: 'Mínimo 8 caracteres.' },
+  { name: 'password', label: 'Contraseña', type: 'password', required: true, help: 'De 8 a 72 caracteres.' },
   { name: 'confirmPassword', label: 'Repetir contraseña', type: 'password', required: true },
+  {
+    name: 'currentPassword',
+    label: 'Tu contraseña',
+    type: 'password',
+    required: true,
+    wide: true,
+    help: 'La tuya, para confirmar que sos vos quien agrega el usuario.',
+  },
 ];
 
-/** Campos para editar un usuario; al propio se le pide además la contraseña actual. */
+/** Campos para editar un usuario. Para cambiar una contraseña (la propia o la de otro) se pide la de quien edita. */
 export const userEditFields = (isSelf: boolean): FieldConfig[] => [
   usernameField,
-  ...(isSelf
-    ? [
-        {
-          name: 'currentPassword',
-          label: 'Tu contraseña actual',
-          type: 'password',
-          wide: true,
-          help: 'Solo hace falta para cambiar tu contraseña.',
-        } satisfies FieldConfig,
-      ]
-    : []),
-  { name: 'password', label: 'Nueva contraseña', type: 'password', help: 'Vacío = no se cambia. Mínimo 8 caracteres.' },
+  { name: 'password', label: 'Nueva contraseña', type: 'password', help: 'Vacío = no se cambia. De 8 a 72 caracteres.' },
   { name: 'confirmPassword', label: 'Repetir nueva contraseña', type: 'password' },
+  {
+    name: 'currentPassword',
+    label: 'Tu contraseña actual',
+    type: 'password',
+    wide: true,
+    help: isSelf ? 'Solo hace falta para cambiar tu contraseña.' : 'La tuya: solo hace falta para cambiarle la contraseña.',
+  },
 ];
 
 /** Años que ofrecen los selectores: desde la fundación de la SAAD hasta unos años adelante, el más reciente primero. */

@@ -31,7 +31,7 @@ async function main() {
   // Socket.IO comparte el servidor HTTP, así funciona en el mismo puerto en desarrollo y en Render.
   const server = createServer(app);
   initRealtime(server);
-  server.listen(config.port, '0.0.0.0', () => {
+  server.listen(config.port, config.host, () => {
     console.log(`saad listening on http://localhost:${config.port}`);
   });
 }

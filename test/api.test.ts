@@ -36,6 +36,34 @@ describe('auth', () => {
     expect((await request(app).get('/api/admin/overview')).status).toBe(401);
   });
 
+  it('counts sign-in attempts on arrival, so simultaneous guesses cannot slip through', async () => {
+    const guesses = await Promise.all(
+      Array.from({ length: 12 }, (_, i) => request(app).post('/api/auth/login').send({ username: 'nadie', password: `clave-${i}` })),
+    );
+    const statuses = guesses.map((r) => r.status);
+    // Límite de prueba por usuario y por IP: 5 (server/config.ts).
+    expect(statuses.filter((s) => s === 401)).toHaveLength(5);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(7);
+  });
+
+  it('renews the session on /me and ends it on the server when signing out', async () => {
+    const token = await login();
+    const me = await request(app).get('/api/auth/me').set(auth(token));
+    expect(me.status).toBe(200);
+    expect(typeof me.body.data.token).toBe('string');
+    expect(me.headers['cache-control']).toBe('no-store');
+
+    expect((await request(app).post('/api/auth/logout').set(auth(token))).status).toBe(200);
+    expect((await request(app).get('/api/auth/me').set(auth(token))).status).toBe(401);
+    expect((await request(app).get('/api/auth/me').set(auth(me.body.data.token))).status).toBe(401);
+  });
+
+  it('answers 413 to a body that is too large', async () => {
+    const res = await request(app).post('/api/auth/login').send({ username: 'admin', password: 'x'.repeat(200_000) });
+    expect(res.status).toBe(413);
+    expect(res.body.success).toBe(false);
+  });
+
   it('warns about the default password and asks for it to change your own', async () => {
     const token = await login();
     const overview = await request(app).get('/api/admin/overview').set(auth(token));
@@ -141,7 +169,15 @@ describe('panel', () => {
 
   it('manages users but never removes your own', async () => {
     const token = await login();
-    const create = (body: object) => request(app).post('/api/admin/users').set(auth(token)).send(body);
+    const create = (body: object) => request(app).post('/api/admin/users').set(auth(token)).send({ currentPassword: 'admin', ...body });
+    // Agregar un usuario pide la contraseña de quien lo agrega.
+    const unconfirmed = await create({ username: 'marta', password: 'clave-segura', confirmPassword: 'clave-segura', currentPassword: '' });
+    expect(unconfirmed.body.fields).toEqual({ currentPassword: 'Ingresá tu contraseña para confirmar' });
+    const wrong = await create({ username: 'marta', password: 'clave-segura', confirmPassword: 'clave-segura', currentPassword: 'mal' });
+    expect(wrong.body.fields).toEqual({ currentPassword: 'Incorrecta' });
+    const tooLong = await create({ username: 'marta', password: 'ñ'.repeat(40), confirmPassword: 'ñ'.repeat(40) });
+    expect(tooLong.body.fields).toEqual({ password: 'Máximo 72 caracteres (menos con tildes o emojis)' });
+
     const upper = await create({ username: 'Marta', password: 'clave-segura', confirmPassword: 'clave-segura' });
     expect(upper.status).toBe(400);
     expect(upper.body.fields).toEqual({ username: 'Solo minúsculas, números, punto o guiones' });
@@ -163,7 +199,10 @@ describe('panel', () => {
 
   it('edits other users: rename, and a new password closes their sessions', async () => {
     const token = await login();
-    const created = await request(app).post('/api/admin/users').set(auth(token)).send({ username: 'marta', password: 'clave-segura', confirmPassword: 'clave-segura' });
+    const created = await request(app)
+      .post('/api/admin/users')
+      .set(auth(token))
+      .send({ username: 'marta', password: 'clave-segura', confirmPassword: 'clave-segura', currentPassword: 'admin' });
     const id = created.body.data.id;
     const edit = (body: object) => request(app).put(`/api/admin/users/${id}`).set(auth(token)).send(body);
     const martaToken = await login('marta', 'clave-segura');
@@ -173,8 +212,11 @@ describe('panel', () => {
     expect(renamed.body.data).toEqual({ user: expect.objectContaining({ username: 'marta.p' }), passwordChanged: false });
     expect((await request(app).get('/api/auth/me').set(auth(martaToken))).status).toBe(200);
 
-    // A otro usuario no se le pide la contraseña actual; sus sesiones se cierran y no se devuelve token.
-    const reset = await edit({ username: 'marta.p', password: 'clave-nueva', confirmPassword: 'clave-nueva' });
+    // Cambiarle la contraseña a otro pide la de quien edita; sus sesiones se cierran y no se devuelve token.
+    const unconfirmed = await edit({ username: 'marta.p', password: 'clave-nueva', confirmPassword: 'clave-nueva' });
+    expect(unconfirmed.body.fields).toEqual({ currentPassword: 'Ingresá tu contraseña para confirmar' });
+    expect((await request(app).get('/api/auth/me').set(auth(martaToken))).status).toBe(200);
+    const reset = await edit({ username: 'marta.p', password: 'clave-nueva', confirmPassword: 'clave-nueva', currentPassword: 'admin' });
     expect(reset.body.data.passwordChanged).toBe(true);
     expect(reset.body.data.token).toBeUndefined();
     expect((await request(app).get('/api/auth/me').set(auth(martaToken))).status).toBe(401);
