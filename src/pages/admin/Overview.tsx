@@ -3,7 +3,7 @@ import { ArrowRight, CalendarDays, History, Images, KeyRound, ListOrdered, Mail,
 import { PageHeader } from "@/components/admin/page-header";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { entityConfig } from "@shared/entities";
 import type { Overview as OverviewData } from "@shared/types";
 import { useAuth } from "@/context/AuthContext";
@@ -56,7 +56,7 @@ export default function Overview() {
         </Alert>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {overview.map(({ kind, total, pending }) => {
           const { href, icon: Icon } = sections[kind];
           return (
@@ -67,11 +67,13 @@ export default function Overview() {
             >
               <Card className="h-full transition-colors group-hover:bg-muted/40">
                 <CardHeader>
-                  <CardDescription className="flex items-center justify-between">
-                    {entityConfig[kind].plural}
-                    <Icon className="size-4" />
-                  </CardDescription>
+                  <CardDescription>{entityConfig[kind].plural}</CardDescription>
                   <CardTitle className="text-3xl font-semibold tabular-nums">{total}</CardTitle>
+                  <CardAction>
+                    <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-foreground/80 ring-1 ring-border transition-colors group-hover:text-foreground dark:bg-primary/10 dark:text-primary dark:ring-0 dark:group-hover:bg-primary/15">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                  </CardAction>
                 </CardHeader>
                 <CardContent className="mt-auto text-sm">
                   {pending > 0 ? (
