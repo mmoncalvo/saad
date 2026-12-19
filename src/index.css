@@ -158,13 +158,6 @@
   }
 }
 
-/* Scroll suave entre anclas; se respeta la preferencia de movimiento reducido. */
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-}
-
 /* Textos con formato (Markdown) cargados desde el panel: historia y páginas de proyectos. */
 @layer components {
   .markdown {

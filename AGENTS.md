@@ -32,11 +32,13 @@ server/middleware/  → requireAuth (JWT Bearer), errorHandler (asyncHandler, Ht
 server/services/    → content (reads + serializers), realtime (Socket.IO), seed, response (ok helper)
 shared/             → types.ts, schemas.ts (zod), entities.ts (panel lists and form fields), navigation.ts, realtime.ts
 src/                → React SPA (react-router v7): pages/, pages/admin/, layouts/, components/, context/
+src/router.tsx      → Data router (createBrowserRouter): all routes; the public site loads its content with a route loader
 src/api.ts          → Fetch client; unwraps { success, data } and throws ApiError (with per-field errors)
 src/components/ui/  → shadcn/ui, style base-nova on @base-ui/react (`render` prop instead of `asChild`, `cn` package)
 ```
 
 **Key patterns:**
+- Public navigation uses React Router's data APIs, not manual fetching or scrolling. The "site" route loads `/content` once (`siteContentLoader`, `shouldRevalidateSiteContent`) for the home page and `/proyectos/:slug`; pages read it with `useSiteContent()`. `PublicLayout` re-runs it with `useRevalidator()` when the panel saves (`content:changed`). `<ScrollRestoration />` in `RootLayout` scrolls to the top or to the `#anchor` on new pages and restores the exact position on back/forward. Internal links are always `<Link>`; "← Proyectos" is `navigate(-1)` when there is history. There is no global CSS smooth scroll (it would animate the restoration); only header links on the home page request a smooth scroll.
 - API responses are always `{ success, data }` or `{ success: false, error, fields? }`. A `ZodError` becomes 400 with `fields` (first message per field), which `EntityForm` shows under each input.
 - Express 4 does not catch async errors: wrap every async handler in `asyncHandler`, and throw `HttpError` (optionally with `fields`) or let zod throw.
 - API routes: `GET /api/content` (public, the whole site in one response), `/api/auth` (`login`, `me`), `/api/admin` (`overview`, `settings`, `contact`, `entities/:kind[/:id[/move]]`, `users[/:id]`), `/api/health`.

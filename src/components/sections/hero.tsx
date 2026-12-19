@@ -51,7 +51,7 @@ export function Hero({ site }: { site: SiteContent["site"] }) {
   }, []);
 
   return (
-    <section ref={sectionRef} id="inicio" className="relative isolate flex min-h-[85svh] items-end overflow-hidden bg-black text-white">
+    <section ref={sectionRef} id="inicio" className="relative isolate flex min-h-[95svh] items-end overflow-hidden bg-black text-white">
       {/* Más alto que el hero hacia arriba: el parallax lo baja al hacer scroll. */}
       <div
         ref={skyRef}
