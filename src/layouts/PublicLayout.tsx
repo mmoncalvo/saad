@@ -3,6 +3,7 @@ import { useContentChanges } from '@/socket';
 import { useSiteContent } from '@/lib/site-content';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter } from '@/components/layout/site-footer';
+import { ScrollToTop } from '@/components/layout/scroll-to-top';
 import { Button } from '@/components/ui/button';
 
 // Marco del sitio público (portada y proyectos). Cuando el panel guarda un cambio, el contenido se
@@ -17,6 +18,7 @@ export function PublicLayout() {
       <SiteHeader name={site.name} shortName={site.shortName} />
       <Outlet />
       <SiteFooter name={site.name} shortName={site.shortName} />
+      <ScrollToTop />
     </div>
   );
 }
