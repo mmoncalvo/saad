@@ -10,16 +10,14 @@ const PREVIEW_COUNT = 6;
 export function GallerySection({ photos }: { photos: SiteContent["gallery"] }) {
   if (photos.length === 0) return null;
   return (
-    <Section id="galeria" eyebrow="Actividades" title="Galería">
+    <Section id="galeria" eyebrow="Actividades" title="Galería" className="bg-muted/40">
       <GalleryGrid photos={photos.slice(0, PREVIEW_COUNT)} />
-      {photos.length > PREVIEW_COUNT && (
-        <Link
-          to="/galeria"
-          className="mt-10 inline-flex items-center gap-1.5 font-sans text-sm font-medium text-primary underline-offset-4 hover:underline"
-        >
-          Ver las {photos.length} fotos <ArrowRight className="size-4" />
-        </Link>
-      )}
+      <Link
+        to="/galeria"
+        className="mt-10 inline-flex items-center gap-1.5 font-sans text-sm font-medium text-primary underline-offset-4 hover:underline"
+      >
+        Ver galería completa <ArrowRight className="size-4" />
+      </Link>
     </Section>
   );
 }

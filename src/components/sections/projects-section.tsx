@@ -8,7 +8,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 
 export function ProjectsSection({ projects, links }: { projects: SiteContent["projects"]; links: SiteContent["links"] }) {
   return (
-    <Section id="proyectos" eyebrow="Lo que hacemos" title="Proyectos en desarrollo" className="bg-muted/40">
+    <Section id="proyectos" eyebrow="Lo que hacemos" title="Proyectos en desarrollo">
       <ul className="grid gap-6 lg:grid-cols-3">
         {projects.map((project) => (
           <li key={project.id}>

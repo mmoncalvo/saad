@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 export function AuthoritiesSection({ authorities }: { authorities: SiteContent["authorities"] }) {
   return (
-    <Section id="autoridades" eyebrow="Quiénes la integran" title="Autoridades y miembros">
+    <Section id="autoridades" eyebrow="Quiénes la integran" title="Autoridades y miembros" className="bg-muted/40">
       <div className="space-y-14">
         {groupConsecutive(authorities, (i) => i.group).map(({ key: group, items }) => (
           <section key={group} aria-label={group}>
