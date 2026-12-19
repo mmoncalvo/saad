@@ -1,5 +1,5 @@
 // Cielo austral: Cruz del Sur, Alfa y Beta Centauro (los "punteros") y el Saco de Carbón.
-// PROVISORIO: se reemplaza por el SVG del diseño aprobado.
+// Respaldo del hero (ver hero-svg.tsx); el hero actual usa una foto real.
 
 type Star = { x: number; y: number; r: number; o: number };
 
