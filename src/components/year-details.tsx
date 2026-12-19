@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import type { HistoryItem } from "@shared/types";
+import { cn } from "@/lib/utils";
 import { Markdown } from "@/components/markdown";
 import { PlaceholderNote } from "@/components/placeholder-note";
 import { AccordionItem, AccordionPanel, AccordionTrigger } from "@/components/ui/accordion";
@@ -10,13 +11,14 @@ import { AccordionItem, AccordionPanel, AccordionTrigger } from "@/components/ui
 
 const boxClass = "rounded-xl border border-border bg-background";
 
-function YearHeading({ year, items }: { year: string; items: HistoryItem[] }) {
+/** Los títulos van en una línea con "…"; `wrapWhenOpen` los muestra completos cuando el año está abierto. */
+function YearHeading({ year, items, wrapWhenOpen }: { year: string; items: HistoryItem[]; wrapWhenOpen?: boolean }) {
   const pending = items.every((i) => i.pending);
   const titles = items.filter((i) => i.title).map((i) => i.title);
   return (
     <>
       <span className="w-16 shrink-0 font-display text-2xl tabular-nums">{year}</span>
-      <span className="min-w-0 flex-1 truncate text-muted-foreground">{pending ? <PlaceholderNote /> : titles.join(" · ")}</span>
+      <span className={cn("min-w-0 flex-1 truncate text-muted-foreground", wrapWhenOpen && "group-data-open:whitespace-normal")}>{pending ? <PlaceholderNote /> : titles.join(" · ")}</span>
     </>
   );
 }
@@ -52,9 +54,10 @@ export function YearDetails({ year, items }: { year: string; items: HistoryItem[
 export function YearAccordionItem({ year, items }: { year: string; items: HistoryItem[] }) {
   return (
     <AccordionItem value={year} className={`group ${boxClass}`}>
-      <AccordionTrigger className="gap-4 rounded-xl px-5 py-4">
-        <YearHeading year={year} items={items} />
-        <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform duration-300 ease-out group-data-open:rotate-180 motion-reduce:transition-none" />
+      {/* Abierto, con los títulos en varias líneas, el año y la flecha quedan arriba, con la primera línea. */}
+      <AccordionTrigger className="gap-4 rounded-xl px-5 py-4 group-data-open:items-start">
+        <YearHeading year={year} items={items} wrapWhenOpen />
+        <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform duration-300 ease-out group-data-open:mt-1.5 group-data-open:rotate-180 motion-reduce:transition-none" />
       </AccordionTrigger>
       <AccordionPanel>
         <YearEvents items={items} />
