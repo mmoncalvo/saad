@@ -3,6 +3,7 @@ import { useSiteContent } from '@/lib/site-content';
 import { Hero } from '@/components/sections/hero';
 import { EventsSection } from '@/components/sections/events-section';
 import { AboutSection } from '@/components/sections/about-section';
+import { TimelineSection } from '@/components/sections/timeline-section';
 import { ProjectsSection } from '@/components/sections/projects-section';
 import { AuthoritiesSection } from '@/components/sections/authorities-section';
 import { ContactSection } from '@/components/sections/contact-section';
@@ -21,6 +22,7 @@ export default function Home() {
       <Hero site={content.site} />
       <EventsSection events={content.events} />
       <AboutSection about={content.about} />
+      <TimelineSection about={content.about} />
       <AuthoritiesSection authorities={content.authorities} />
       <ProjectsSection projects={content.projects} links={content.links} />
       <ContactSection contact={content.contact} />
