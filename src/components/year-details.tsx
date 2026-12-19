@@ -1,24 +1,20 @@
 import { ChevronDown } from "lucide-react";
 import type { HistoryItem } from "@shared/types";
-import { cn } from "@/lib/utils";
 import { Markdown } from "@/components/markdown";
 import { PlaceholderNote } from "@/components/placeholder-note";
 import { AccordionItem, AccordionPanel, AccordionTrigger } from "@/components/ui/accordion";
 
-// Un año de la historia, desplegable: los títulos de sus hitos en el encabezado y el texto completo al abrirlo.
-// YearDetails usa <details> (cada año se abre por separado); YearAccordionItem va dentro de un <Accordion>
-// (uno abierto a la vez, con animación).
+// Un año de la historia, desplegable dentro de un <Accordion> (uno abierto a la vez, con animación):
+// los títulos de sus hitos en el encabezado y el texto completo al abrirlo.
 
-const boxClass = "rounded-xl border border-border bg-background";
-
-/** Los títulos van en una línea con "…"; `wrapWhenOpen` los muestra completos cuando el año está abierto. */
-function YearHeading({ year, items, wrapWhenOpen }: { year: string; items: HistoryItem[]; wrapWhenOpen?: boolean }) {
+/** Cerrado, los títulos van en una línea con "…"; abierto, se ven completos. */
+function YearHeading({ year, items }: { year: string; items: HistoryItem[] }) {
   const pending = items.every((i) => i.pending);
   const titles = items.filter((i) => i.title).map((i) => i.title);
   return (
     <>
       <span className="w-16 shrink-0 font-display text-2xl tabular-nums">{year}</span>
-      <span className={cn("min-w-0 flex-1 truncate text-muted-foreground", wrapWhenOpen && "group-data-open:whitespace-normal")}>{pending ? <PlaceholderNote /> : titles.join(" · ")}</span>
+      <span className="min-w-0 flex-1 truncate text-muted-foreground group-data-open:whitespace-normal">{pending ? <PlaceholderNote /> : titles.join(" · ")}</span>
     </>
   );
 }
@@ -39,24 +35,12 @@ function YearEvents({ items }: { items: HistoryItem[] }) {
   );
 }
 
-export function YearDetails({ year, items }: { year: string; items: HistoryItem[] }) {
-  return (
-    <details className={`group ${boxClass}`}>
-      <summary className="flex items-center gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">
-        <YearHeading year={year} items={items} />
-        <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-      </summary>
-      <YearEvents items={items} />
-    </details>
-  );
-}
-
 export function YearAccordionItem({ year, items }: { year: string; items: HistoryItem[] }) {
   return (
-    <AccordionItem value={year} className={`group ${boxClass}`}>
+    <AccordionItem value={year} className="group rounded-xl border border-border bg-background">
       {/* Abierto, con los títulos en varias líneas, el año y la flecha quedan arriba, con la primera línea. */}
       <AccordionTrigger className="gap-4 rounded-xl px-5 py-4 group-data-open:items-start">
-        <YearHeading year={year} items={items} wrapWhenOpen />
+        <YearHeading year={year} items={items} />
         <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform duration-300 ease-out group-data-open:mt-1.5 group-data-open:rotate-180 motion-reduce:transition-none" />
       </AccordionTrigger>
       <AccordionPanel>
