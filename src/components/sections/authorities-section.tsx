@@ -28,7 +28,7 @@ export function AuthoritiesSection({ authorities }: { authorities: SiteContent["
                         >
                           <Info className="size-4" aria-hidden />
                         </PopoverTrigger>
-                        <PopoverContent className="font-sans">{a.note}</PopoverContent>
+                        <PopoverContent className="px-4 py-3 font-sans text-[0.9375rem] font-medium shadow-lg shadow-black/25">{a.note}</PopoverContent>
                       </Popover>
                     )}
                   </dd>
