@@ -7,6 +7,8 @@ import { navigation } from "@shared/navigation";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SaadLogo } from "@/components/brand/saad-logo";
+import { cn } from "@/lib/utils";
+import { useActiveSection } from "./use-active-section";
 
 /**
  * Enlace a una sección de la portada (/#seccion). La navegación y el scroll hasta el ancla los hace
@@ -42,6 +44,7 @@ function smoothNextScroll() {
 
 export function SiteHeader({ name, shortName }: { name: string; shortName: string }) {
   const [open, setOpen] = useState(false);
+  const active = useActiveSection();
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/80">
@@ -56,7 +59,14 @@ export function SiteHeader({ name, shortName }: { name: string; shortName: strin
               <li key={item.id}>
                 <SectionLink
                   id={item.id}
-                  className="rounded-md px-3 py-2 text-sm text-foreground/75 transition-colors hover:text-foreground"
+                  aria-current={active === item.id ? "location" : undefined}
+                  className={cn(
+                    // El ::after reserva el ancho en negrita, para que el menú no se corra al marcar un item.
+                    "inline-flex flex-col items-center rounded-md px-3 py-2 text-sm text-foreground/75 transition-colors hover:text-foreground",
+                    "after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)]",
+                    active === item.id && "font-semibold text-foreground",
+                  )}
+                  data-label={item.label}
                 >
                   {item.label}
                 </SectionLink>
@@ -89,7 +99,11 @@ export function SiteHeader({ name, shortName }: { name: string; shortName: strin
                 <SectionLink
                   id={item.id}
                   onNavigate={() => setOpen(false)}
-                  className="block rounded-md px-3 py-3 text-foreground/80 hover:bg-foreground/5 hover:text-foreground"
+                  aria-current={active === item.id ? "location" : undefined}
+                  className={cn(
+                    "block rounded-md px-3 py-3 text-foreground/80 hover:bg-foreground/5 hover:text-foreground",
+                    active === item.id && "bg-foreground/5 font-semibold text-foreground",
+                  )}
                 >
                   {item.label}
                 </SectionLink>

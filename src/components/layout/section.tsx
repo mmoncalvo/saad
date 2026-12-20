@@ -26,7 +26,7 @@ export function Section({
 }) {
   return (
     <SectionContext.Provider value={id}>
-      <section id={id} aria-labelledby={titleId(id)} className={cn("scroll-mt-20 py-20 sm:py-28", className)}>
+      <section id={id} aria-labelledby={titleId(id)} className={cn("scroll-mt-[calc(4rem+1px)] py-20 sm:py-28", className)}>
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           {title && <SectionHeader title={title} eyebrow={eyebrow} className="mb-10 max-w-2xl" />}
           {children}

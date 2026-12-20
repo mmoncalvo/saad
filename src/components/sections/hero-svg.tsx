@@ -5,7 +5,7 @@ import { SouthernSky } from "@/components/southern-sky";
 // El hero siempre es nocturno, independientemente del modo de color.
 export function HeroSvg({ site }: { site: SiteContent["site"] }) {
   return (
-    <section id="inicio" className="relative isolate flex min-h-[85svh] items-end overflow-hidden text-white">
+    <section id="inicio" className="relative isolate scroll-mt-[calc(4rem+1px)] flex min-h-[85svh] items-end overflow-hidden text-white">
       <SouthernSky className="absolute inset-0 -z-10 size-full" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
       <div className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
