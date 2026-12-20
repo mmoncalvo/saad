@@ -35,12 +35,17 @@ export function AppSidebar({ badges, footer }: Props) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<Link to="/admin" onClick={closeOnMobile} />}>
-              <span className="flex size-8 shrink-0 items-center justify-center text-sidebar-foreground">
-                <SaadLogo title="SAAD" className="h-auto w-8" />
+              {/* El botón del menú achica todo svg a 16px: el tamaño del logo va con ! para ganarle.
+                  Abierto, el pie del logo y la línea base de «Administración» quedan a la misma altura;
+                  con el menú colapsado entra en el cuadrado de 32px. */}
+              <span className="mr-2 flex h-8 shrink-0 -translate-y-[2.5px] items-center justify-center text-sidebar-foreground group-data-[collapsible=icon]:mr-0 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:translate-y-0">
+                <SaadLogo
+                  title="SAAD"
+                  className="h-8! w-auto! group-data-[collapsible=icon]:h-auto! group-data-[collapsible=icon]:w-8!"
+                />
               </span>
-              <span className="grid flex-1 text-left leading-tight">
-                <span className="truncate font-semibold">SAAD</span>
-                <span className="truncate text-xs text-muted-foreground">Administración</span>
+              <span className="flex-1 translate-y-[9px] truncate text-left text-xs leading-tight text-muted-foreground">
+                Administración
               </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
